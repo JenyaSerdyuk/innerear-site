@@ -25,7 +25,36 @@
 #hears .why[aria-expanded="true"]{background:#e0281b;color:#fff;border-color:#e0281b}
 #hears .whyp{height:0;overflow:hidden;transition:height .45s cubic-bezier(.2,.7,.1,1)}#hears .whyp p{margin:0 0 12px;padding:10px 14px;border-left:2px solid #e0281b;background:#f6f5f2;color:var(--ink)}
 #hears .gain{display:block;font-family:var(--f-logo);font-weight:500;font-size:clamp(20px,1.7vw,24px);line-height:1.15;color:#e0281b;margin-bottom:8px}
-/* counter as its own column: right of the price in the price strip, top of the right column in the buy block */.buybar>.sold{order:0;width:auto;max-width:none;min-width:250px;align-self:center;padding-inline-start:clamp(24px,3vw,48px);border-inline-start:1px solid var(--line)}.buybar>.sold .num{font-size:clamp(34px,3.2vw,46px)}.buybar>.btn{order:1}#reserve .txt>.sold{max-width:none;margin-bottom:8px}#reserve .txt>.sold .num{font-size:clamp(44px,5vw,68px)}@media (max-width:820px){.buybar>.sold{width:100%;min-width:0;padding-inline-start:0;border-inline-start:0;border-top:1px solid var(--line);padding-top:20px}.buybar>.sold .num{font-size:40px}#reserve .txt>.sold .num{font-size:44px}}@media (max-width:820px){.bb-l .sold{margin-inline:auto;min-width:0}.sold .num{font-size:40px}}</style><script>/* fonts-ok */(function(){var d=document.documentElement,ok=function(){d.classList.add("fonts-ok")};if(!document.fonts){ok();return}Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,1200)})]).then(ok)})();</script></head>
+/* counter as its own column: right of the price in the price strip, top of the right column in the buy block */.buybar>.sold{order:0;width:auto;max-width:none;min-width:250px;align-self:center;padding-inline-start:clamp(24px,3vw,48px);border-inline-start:1px solid var(--line)}.buybar>.sold .num{font-size:clamp(34px,3.2vw,46px)}.buybar>.btn{order:1}#reserve .txt>.sold{max-width:none;margin-bottom:8px}#reserve .txt>.sold .num{font-size:clamp(44px,5vw,68px)}@media (max-width:820px){.buybar>.sold{width:100%;min-width:0;padding-inline-start:0;border-inline-start:0;border-top:1px solid var(--line);padding-top:20px}.buybar>.sold .num{font-size:40px}#reserve .txt>.sold .num{font-size:44px}}@media (max-width:820px){.bb-l .sold{margin-inline:auto;min-width:0}.sold .num{font-size:40px}}</style><script>/* fonts-ok */(function(){var d=document.documentElement,ok=function(){d.classList.add("fonts-ok")};if(!document.fonts){ok();return}Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,1200)})]).then(ok)})();</script><script>(function(){
+  const pending=new Map();
+  const retries=new Map();
+  window.saveRequest=async function(payload){
+    const body=JSON.stringify(payload);
+    if(pending.has(body)) return pending.get(body);
+    const task=(async()=>{
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+      const key='reservation:'+Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+      let id=retries.get(key);
+      try{id=id||sessionStorage.getItem(key)}catch{}
+      id=id||crypto.randomUUID();
+      retries.set(key,id);
+      try{sessionStorage.setItem(key,id)}catch{}
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch('/api/requests',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':id},body,signal:controller.signal,redirect:'error'});
+        if(!response.ok)throw Error('http');
+        const receipt=await response.json();
+        if(receipt.saved!==true||receipt.id!==id)throw Error('receipt');
+        retries.delete(key);
+        try{sessionStorage.removeItem(key)}catch{}
+        return id;
+      }finally{clearTimeout(timer)}
+    })();
+    pending.set(body,task);
+    try{return await task}finally{pending.delete(body)}
+  };
+})();</script></head>
 <body>
 <title>Inner Ear · O gravador com IA que entende você</title>
 <meta name="description" content="Inner Ear é um gravador de voz com IA que ouve os problemas que se repetem na sua vida real e explica o que eles significam">
@@ -514,7 +543,7 @@ form{display:flex;flex-direction:column;gap:18px}
       <li><a class="mono" href="#flow" data-scroll>How it works</a></li>
       <li><a class="mono" href="#contact" data-scroll>Contact</a></li>
       <li class="keep navlang mono"><span class="lsw "><button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Language">PT</button><ul><li><a href="../en/index.html?lang=en" hreflang="en" lang="en" data-l="en">English<span>en</span></a></li><li><a href="../ru/index.html?lang=ru" hreflang="ru" lang="ru" data-l="ru">Русский<span>ru</span></a></li><li><a href="../zh/index.html?lang=zh" hreflang="zh" lang="zh" data-l="zh">中文<span>zh</span></a></li><li><a href="../es/index.html?lang=es" hreflang="es" lang="es" data-l="es">Español<span>es</span></a></li><li><a href="../ar/index.html?lang=ar" hreflang="ar" lang="ar" data-l="ar">العربية<span>ar</span></a></li><li><a href="../hi/index.html?lang=hi" hreflang="hi" lang="hi" data-l="hi">हिन्दी<span>hi</span></a></li><li><a href="../fr/index.html?lang=fr" hreflang="fr" lang="fr" data-l="fr">Français<span>fr</span></a></li><li><a href="../it/index.html?lang=it" hreflang="it" lang="it" data-l="it">Italiano<span>it</span></a></li><li><a href="../ko/index.html?lang=ko" hreflang="ko" lang="ko" data-l="ko">한국어<span>ko</span></a></li><li><a href="../ja/index.html?lang=ja" hreflang="ja" lang="ja" data-l="ja">日本語<span>ja</span></a></li><li><a href="../pt/index.html?lang=pt" hreflang="pt" lang="pt" data-l="pt" aria-current="true">Português<span>pt</span></a></li><li><a href="../de/index.html?lang=de" hreflang="de" lang="de" data-l="de">Deutsch<span>de</span></a></li></ul></span></li>
-      <li class="keep"><a class="nbuy mono" href="#reserve" data-scroll>Buy · $139</a></li>
+      <li class="keep"><a class="nbuy mono" href="#reserve" data-scroll>Reservar · $139</a></li>
     </ul>
   </div>
 </header>
@@ -651,8 +680,8 @@ form{display:flex;flex-direction:column;gap:18px}
         <form id="form" novalidate><div class="whyus" id="whyus"><p>Como fundador, acredito que este produto pode melhorar a vida das pessoas, e o nosso estúdio está pronto para correr o risco e fazer isso acontecer<button type="button" class="why" id="delw" aria-expanded="false" aria-controls="delp" aria-label="Por quê">?</button></p><div class="payp" id="delp"><p>Já fizemos o desenvolvimento principal, mas produzir um lote grande e enviá-lo para vários países leva muito tempo por causa da burocracia, das grandes distâncias e de vários testes. Por isso vamos fazer tudo para que o produto esteja à altura das suas expectativas</p></div></div><div class="plans" id="plans" role="radiogroup" aria-label="Como pagar"><button type="button" class="plan" role="radio" aria-checked="true" data-plan="full"><span class="pl-t mono">Pagamento integral</span><span class="pl-p"><b>$139</b><s>$229</s></span><span class="pl-d">Por nos apoiar e ajudar no começo, você ganha um desconto e um bônus:</span><span class="pl-l"><span>2 meses da assinatura máxima</span><span>Acesso à comunidade privada</span><span>Eventos presenciais e online com a nossa equipe</span></span></button><button type="button" class="plan" role="radio" aria-checked="false" data-plan="dep"><span class="pl-t mono">Sinal de 30%</span><span class="pl-p"><b>$69</b><em>hoje</em></span><span class="pl-d">Sobre o preço cheio de $229, totalmente reembolsável. O restante é pago antes do envio.</span></button></div>
           <div class="pay qsel" id="qsel" role="radiogroup" aria-label="Quantidade"><button type="button" class="pm" role="radio" aria-checked="true" data-qs="1"><b>1 un.</b><span>$139</span></button><button type="button" class="pm" role="radio" aria-checked="false" data-qs="2"><i class="qbest">Melhor oferta</i><b>2 un. <em>−10%</em></b><small class="qg">Para você e para alguém próximo</small><span>$250</span></button><button type="button" class="pm" role="radio" aria-checked="false" data-qs="3"><b>3 un. <em>−20%</em></b><small class="qg">Para você e de presente para os amigos</small><span>$334</span></button></div>
           <div class="pay" id="pay" role="radiogroup"><button type="button" class="pm" role="radio" aria-checked="true" data-pm="card"><b>Cartão</b><span></span></button><span class="pmw"><button type="button" class="pm" role="radio" aria-checked="false" data-pm="crypto"><b>Cripto</b><span></span></button><button type="button" class="why" aria-expanded="false" aria-controls="payp" aria-label="Por quê">?</button></span></div><div class="payp" id="payp"><p>Assim fica mais simples trabalhar nas primeiras etapas e cobrir rapidamente todas as despesas</p></div>
-          <div class="bcard"><img class="bc-dev" src="../img/341656806985.webp" alt="Inner Ear" width="150" height="200" loading="lazy"><div class="bc-p"><b>$139</b><s>$229</s></div><ul class="bc-l"><li>2 meses da assinatura máxima</li><li>Acesso à comunidade privada</li><li>Eventos presenciais e online com a nossa equipe</li></ul><button class="btn" type="submit" id="sbtn"><span data-i="fbtn">Buy now</span><span aria-hidden="true">→</span></button>
-          <span class="fnrow"><span class="mono" data-i="fnote">Payment today · fits most phones</span></span></div>
+          <div class="bcard"><img class="bc-dev" src="../img/341656806985.webp" alt="Inner Ear" width="150" height="200" loading="lazy"><div class="bc-p"><b>$139</b><s>$229</s></div><ul class="bc-l"><li>2 meses da assinatura máxima</li><li>Acesso à comunidade privada</li><li>Eventos presenciais e online com a nossa equipe</li></ul><button class="btn" type="submit" id="sbtn"><span>Reservar</span><span aria-hidden="true">→</span></button>
+          <span class="fnrow"><span class="mono">Nenhuma cobrança foi feita.</span></span></div>
           <p class="msg" id="fmsg" aria-live="polite"></p>
         </form>
       </div>
@@ -683,7 +712,7 @@ form{display:flex;flex-direction:column;gap:18px}
     <div class="half" data-side="l" aria-hidden="true"><div class="wordbox"><div class="word"></div></div><div class="hint mono"><span><a href="https://whytfnot.studio" target="_blank" rel="noopener">WHY TF NOT</a></span><span><a href="https://whytfnot.studio" target="_blank" rel="noopener">STUDIO</a></span></div></div>
     <div class="half" data-side="r" aria-hidden="true"><div class="wordbox"><div class="word"></div></div><div class="hint mono"><span><a href="https://whytfnot.studio" target="_blank" rel="noopener">WHY TF NOT</a></span><span><a href="https://whytfnot.studio" target="_blank" rel="noopener">STUDIO</a></span></div></div>
     <div class="foot mono" id="foot"><a href="#top" data-scroll data-i="back">↑ Back to top</a><a class="pp" href="../ref/?lang=pt">Programa de parceiros</a><a class="lg" href="../legal/en/">Jurídico</a><a class="ckl" href="#" onclick="window.ieCookieSettings&&ieCookieSettings();return false">Cookies</a></div>
-    <a class="fbuy mono" href="#reserve" data-scroll>Buy · $139</a>
+    <a class="fbuy mono" href="#reserve" data-scroll>Reservar · $139</a>
   </div>
 </section>
 
@@ -1293,11 +1322,11 @@ form.addEventListener("submit",async e=>{
    <div class="co-top"><b id="coT">${K.s2}</b><span class="co-n mono" id="coN">1 / 2</span><button type="button" class="co-x" data-close aria-label="${K.close}">×</button></div>
    <form class="co-step" id="coF1" novalidate>
     <div class="co-m" role="radiogroup"><button type="button" class="pm" role="radio" data-cm="card"><b>${K.card}</b><span id="coPc">${base}</span></button><button type="button" class="pm" role="radio" data-cm="crypto"><b>${K.crypto}</b><span id="coPx">${cr}<em>−8%</em></span></button></div>
-    <div id="coCard" class="co-g">${fld("coNum",K.num,"text","cc-number",1,"numeric")}${fld("coExp",K.exp,"text","cc-exp",0,"numeric")}${fld("coCvc",K.cvc,"text","cc-csc",0,"numeric")}</div>
+    <div id="coCard" inert class="co-g">${fld("coNum",K.num,"text","cc-number",1,"numeric")}${fld("coExp",K.exp,"text","cc-exp",0,"numeric")}${fld("coCvc",K.cvc,"text","cc-csc",0,"numeric")}</div>
     <p class="co-cr" id="coCr" hidden>${K.cryptoTxt}</p>
     <div class="co-act"><button class="btn" type="submit">${K.next} <span aria-hidden="true">→</span></button></div>
     <p class="co-proto">${K.proto}</p></form>
-   <form class="co-step" id="coF2" novalidate hidden><div class="co-g">${fld("coName",K.name,"text","name",1)}${fld("coEmail",K.email,"email","email")}${fld("coPhone",K.phone,"tel","tel",0,"tel")}${fld("coAddr",K.addr,"text","street-address",1)}${fld("coCity",K.city,"text","address-level2")}${fld("coZip",K.zip,"text","postal-code")}${fld("coCountry",K.country,"text","country-name",1)}</div>
+   <form class="co-step" id="coF2" inert novalidate hidden><div class="co-g">${fld("coName",K.name,"text","name",1)}${fld("coEmail",K.email,"email","email")}${fld("coPhone",K.phone,"tel","tel",0,"tel")}${fld("coAddr",K.addr,"text","street-address",1)}${fld("coCity",K.city,"text","address-level2")}${fld("coZip",K.zip,"text","postal-code")}${fld("coCountry",K.country,"text","country-name",1)}</div>
     <div class="co-act"><button type="button" class="co-b" id="coBack" aria-label="${K.back}">←</button><button class="btn" type="submit" id="coPay">${K.pay} ${base}</button></div></form>
    <div class="co-step co-done" id="coDone" hidden><span class="ck" aria-hidden="true">✓</span><b style="font-size:22px;color:var(--ink);font-weight:500">${K.doneT}</b><p>${K.doneP}</p><button type="button" class="btn" data-close>${K.close}</button></div>
   </div>`;
@@ -1308,8 +1337,8 @@ form.addEventListener("submit",async e=>{
   /* two-plans: full payment or 30% deposit; all prices on the page and in checkout follow the plan */window.__plan="full";window.__setPlan=pl=>{const u=pl==="dep"?69:139;window.__plan=pl;base=fm(u);cr=fm(u*.92);document.querySelectorAll("#qsel [data-qs]").forEach(b=>{const k=+b.dataset.qs,sp=b.querySelector("span");if(sp)sp.textContent=tot(base,k)});document.querySelectorAll("#plans [data-plan]").forEach(b=>b.setAttribute("aria-checked",b.dataset.plan===pl));window.__qtyUpd()};{const pls=document.getElementById("plans");if(pls)pls.addEventListener("click",e=>{const b=e.target.closest("[data-plan]");if(b)window.__setPlan(b.dataset.plan==="dep"&&window.__plan==="dep"?"full":b.dataset.plan)})}window.__setPlan("full");{const qs=document.getElementById("qsel");if(qs)qs.addEventListener("click",e=>{const b=e.target.closest("[data-qs]");if(!b)return;window.__qty=+b.dataset.qs;qs.querySelectorAll("[data-qs]").forEach(x=>x.setAttribute("aria-checked",x===b));window.__qtyUpd()})}
   const setM=m=>{method=m;box.querySelectorAll("[data-cm]").forEach(b=>b.setAttribute("aria-checked",b.dataset.cm===m));const c=m==="crypto";
     $("#coCard").hidden=c;$("#coCr").hidden=!c;upd()};
-  const step=n=>{$("#coF1").hidden=n!==1;$("#coF2").hidden=n!==2;$("#coDone").hidden=n!==3;$("#coT").textContent=n===1?K.s2:n===2?K.s1:"";$("#coN").textContent=n<3?n+" / 2":"";
-    const f=box.querySelector(n===1?(method==="card"?"#coNum":"#coF1 .btn"):n===2?"#coName":"#coDone .btn");if(f)setTimeout(()=>f.focus(),30);box.querySelector(".co-card").scrollTop=0};
+  const step=n=>{$("#coF1").hidden=n!==1;$("#coF2").hidden=n!==2;$("#coDone").hidden=n!==3;$("#coT").textContent=n===1?"Reservar":n===2?K.s1:"";$("#coN").textContent=n<3?n+" / 2":"";
+    const f=box.querySelector(n===1?"#coCt":n===2?"#coName":"#coDone .btn");if(f)setTimeout(()=>f.focus(),30);box.querySelector(".co-card").scrollTop=0};
   const open=m=>{qty=window.__qty||1;last=document.activeElement;setM(m||window.__pay||"card");box.hidden=false;document.documentElement.classList.add("co-open");try{window.__lenis&&window.__lenis.stop()}catch(_){}step(1)};
   const close=()=>{box.hidden=true;document.documentElement.classList.remove("co-open");try{window.__lenis&&window.__lenis.start()}catch(_){}if(last&&last.focus)last.focus()};
 /* buy-first: the page keeps only the Buy button; full payment or deposit, quantity and card or crypto are chosen in this window. Full payment is the main choice, the deposit is a small line under it */
@@ -1321,14 +1350,24 @@ form.addEventListener("submit",async e=>{
 /* contact-only: the window asks only for an email or WhatsApp; card details are entered later on the payment page */
   {const f1=box.querySelector("#coF1"),act=f1.querySelector(".co-act"),g=document.createElement("div");g.className="co-g co-ct";g.innerHTML=fld("coCt",K.ct,"text","email",1);act.before(g);
    const go=act.querySelector(".btn");box.querySelector("#coN").style.visibility="hidden";
-   const setGo=()=>{go.innerHTML=K.pay+" "+tot(method==="crypto"?cr:base,qty)+' <span aria-hidden="true">→</span>'};setInterval(()=>{if(!box.hidden)setGo()},250);
+   const setGo=()=>{go.innerHTML="Reservar"+" "+tot(method==="crypto"?cr:base,qty)+' <span aria-hidden="true">→</span>'};setInterval(()=>{if(!box.hidden)setGo()},250);
    f1.addEventListener("submit",async e=>{e.preventDefault();e.stopImmediatePropagation();const i=box.querySelector("#coCt"),v=i.value.trim();
      const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)||/^\+?[\d\s()\-]{7,}$/.test(v);if(!mark(i,v?(ok?"":K.ctBad):K.req)){i.focus();return}
      const order={contact:v,pay:method,plan:window.__plan||"full",qty:qty,total:tot(method==="crypto"?cr:base,qty),lang:document.documentElement.lang,ts:new Date().toISOString()};
-     go.disabled=true;try{if(db&&user){const id=await user.id();await db.doc("reservations/"+id).set(order);var rf=null;try{rf=localStorage.getItem("ie-ref")}catch(_){}if(rf)await db.doc("reforders/"+id).set({ref:rf,pay:method,ts:order.ts})}}catch(_){}finally{go.disabled=false}
-     step(3)},true)}
+     if(go.disabled)return;
+     go.disabled=true;
+     try{
+       delete order.ts;
+       try{order.ref=localStorage.getItem('ie-ref')||''}catch{}
+       await window.saveRequest({...order,type:'reservation'});
+       box.querySelector('#coDone b').textContent='Pedido salvo';
+       box.querySelector('#coDone p').textContent='Nenhuma cobrança foi feita.';
+       step(3);
+     }catch{ mark(i,'Sem confirmação. Tente novamente.');i.focus() }
+     finally{go.disabled=false}
+},true)}
   window.openCheckout=open;
-  box.addEventListener("click",e=>{if(e.target.closest("[data-close]")){close();return}const qb=e.target.closest("[data-q]");if(qb){qty=+qb.dataset.q;upd();return}const b=e.target.closest("[data-cm]");if(b){setM(b.dataset.cm);if(b.dataset.cm==="card")setTimeout(()=>$("#coNum").focus(),20)}});
+  box.addEventListener("click",e=>{if(e.target.closest("[data-close]")){close();return}const qb=e.target.closest("[data-q]");if(qb){qty=+qb.dataset.q;upd();return}const b=e.target.closest("[data-cm]");if(b){setM(b.dataset.cm);if(b.dataset.cm==="card")setTimeout(()=>$("#coCt").focus(),20)}});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)close()});
   $("#coBack").addEventListener("click",()=>step(1));
   const mark=(inp,msg)=>{const l=inp.closest(".co-f");l.classList.toggle("err",!!msg);l.querySelector("em").textContent=msg||"";return !msg};
@@ -1339,13 +1378,7 @@ form.addEventListener("submit",async e=>{
   $("#coNum").addEventListener("input",e=>{const d=e.target.value.replace(/\D/g,"").slice(0,19);e.target.value=d.replace(/(.{4})/g,"$1 ").trim()});
   $("#coExp").addEventListener("input",e=>{let d=e.target.value.replace(/\D/g,"").slice(0,4);if(d.length>2)d=d.slice(0,2)+" / "+d.slice(2);e.target.value=d});
   $("#coCvc").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4)});
-  $("#coF1").addEventListener("submit",e=>{e.preventDefault();if(method==="crypto"||check(["coNum","coExp","coCvc"]))step(2)});
-  /* the order (without any card data) goes to the page's own store, readable only by the owner */
-  let db=null,user=null;if(window.claude&&claude.use){claude.use("db").then(d=>{db=d}).catch(()=>{});claude.use("user").then(u=>{user=u}).catch(()=>{})}
-  $("#coF2").addEventListener("submit",async e=>{e.preventDefault();if(!check(["coName","coEmail","coPhone","coAddr","coCity","coZip","coCountry"]))return;
-    const v=id=>$("#"+id).value.trim();const order={name:v("coName"),email:v("coEmail"),phone:v("coPhone"),country:v("coCountry"),city:v("coCity"),address:v("coAddr"),zip:v("coZip"),pay:method,plan:window.__plan||"full",qty:qty,total:tot(method==="crypto"?cr:base,qty),lang:document.documentElement.lang,ts:new Date().toISOString()};
-    $("#coPay").disabled=true;try{if(db&&user){const id=await user.id();await db.doc("reservations/"+id).set(order);var rf=null;try{rf=localStorage.getItem("ie-ref")}catch(_){}if(rf)await db.doc("reforders/"+id).set({ref:rf,pay:method,ts:order.ts})}}catch(_){}finally{$("#coPay").disabled=false}
-    ["coNum","coExp","coCvc"].forEach(id=>{$("#"+id).value=""});step(3)});
+  $("#coF2").addEventListener("submit",e=>e.preventDefault());
   document.addEventListener("click",e=>{const a=e.target.closest('a[href="#reserve"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
   document.addEventListener("submit",e=>{if(e.target.id!=="form")return;e.preventDefault();e.stopImmediatePropagation();open(window.__pay)},true);
 })();
@@ -1364,7 +1397,7 @@ if(av<h)p.style.height=Math.max(110,av)+'px';
 w.style.marginTop='';if(innerWidth<=820){var ph=document.getElementById('fphr');if(ph){var pb=ph.getBoundingClientRect().bottom,t2=w.getBoundingClientRect().top,h2=p.offsetHeight,d=pb+(bt-pb-h2)/2-t2;if(d>1)w.style.marginTop=Math.round(d)+'px'}}}
 addEventListener('load',fit);addEventListener('resize',fit);setTimeout(fit,300)})();</script>
 <script>/* referral: remember ?ref=CODE so the order is credited to the partner */(function(){try{var r=new URLSearchParams(location.search).get("ref");if(r&&/^[a-z0-9]{4,16}$/.test(r))localStorage.setItem("ie-ref",r)}catch(e){}})();</script>
-<script>/* contact form: sends to the Google Sheet through Google Apps Script; bots fill the hidden "website" field and the script drops those */(function(){var LEADS_URL="https://script.google.com/macros/s/AKfycbzN5paqtOlz02Nao6gT29M30PBYk-knKO3gh4JF_mTGD6vSw3gxLnyvBcJeDPPUOKUZ0Q/exec";var f=document.getElementById("cform");if(!f)return;var C={"ok": "Mensagem enviada. Vamos responder no seu e-mail", "bad": "Digite um email válido", "empty": "Escreva uma mensagem", "err": "Algo deu errado. Escreva para hello@innerear.ai"},K=["utm_source","utm_medium","utm_campaign","utm_content","utm_term"];function utm(){var o={};try{o=JSON.parse(localStorage.getItem("ie-utm")||"{}")||{}}catch(_){}try{var q=new URLSearchParams(location.search);K.forEach(function(k){if(q.get(k))o[k]=q.get(k)})}catch(_){}return o} f.addEventListener("submit",async function(e){e.preventDefault();var em=document.getElementById("cEm").value.trim(),wa=(document.getElementById("cWa")||{value:""}).value.trim(),m=document.getElementById("cMsg").value.trim(),o=document.getElementById("cOk");o.className="cmsg"; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){o.textContent=C.bad;o.classList.add("bad");return} if(!m){o.textContent=C.empty;o.classList.add("bad");return} var b=f.querySelector("button");b.disabled=true; var hp=f.querySelector("[name=website]"),d=new URLSearchParams({type:"contact",email:em,whatsapp:wa,message:m,lang:"pt",page:location.pathname,referrer:document.referrer,ts:new Date().toISOString(),website:hp?hp.value:""}),u=utm();K.forEach(function(k){d.append(k,u[k]||"")}); try{await fetch(LEADS_URL,{method:"POST",mode:"no-cors",body:d});o.textContent=C.ok;o.classList.add("ok");f.reset();window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:"contact_submit"})} catch(_){o.textContent=C.err;o.classList.add("bad")} finally{b.disabled=false}})})();</script>
+<script>/* contact form: sends to the Google Sheet through Google Apps Script; bots fill the hidden "website" field and the script drops those */(function(){var f=document.getElementById("cform");if(!f)return;var C={"ok": "Mensagem enviada. Vamos responder no seu e-mail", "bad": "Digite um email válido", "empty": "Escreva uma mensagem", "err": "Algo deu errado. Escreva para hello@innerear.ai"},K=["utm_source","utm_medium","utm_campaign","utm_content","utm_term"];function utm(){var o={};try{o=JSON.parse(localStorage.getItem("ie-utm")||"{}")||{}}catch(_){}try{var q=new URLSearchParams(location.search);K.forEach(function(k){if(q.get(k))o[k]=q.get(k)})}catch(_){}return o} f.addEventListener("submit",async function(e){e.preventDefault();var em=document.getElementById("cEm").value.trim(),wa=(document.getElementById("cWa")||{value:""}).value.trim(),m=document.getElementById("cMsg").value.trim(),o=document.getElementById("cOk");o.className="cmsg"; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){o.textContent=C.bad;o.classList.add("bad");return} if(!m){o.textContent=C.empty;o.classList.add("bad");return} var b=f.querySelector("button");b.disabled=true; var hp=f.querySelector("[name=website]"),d=new URLSearchParams({type:"contact",email:em,whatsapp:wa,message:m,lang:"pt",page:location.pathname,referrer:document.referrer,ts:new Date().toISOString(),website:hp?hp.value:""}),u=utm();K.forEach(function(k){d.append(k,u[k]||"")}); try{d.delete("ts");d.delete("referrer");await window.saveRequest(Object.fromEntries(d));o.textContent=C.ok;o.classList.add("ok");f.reset();window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:"contact_submit"})} catch(_){o.textContent=C.err;o.classList.add("bad")} finally{b.disabled=false}})})();</script>
 <script>/* computer: when the page glides from the black scene to the next screen, the price strip and the pre-order note under it are fully in view */
 (function(){function fitSecond(){/* yp-move: the YOU+ strip now sits after the features, so the second screen is no longer squeezed to fit it */if(window.fitFirst)fitFirst();return;var f=document.getElementById("flow"),note=document.querySelector(".bb-note");if(!f||!note)return;var strip=note.previousElementSibling;var secs=[];for(var el=f;el&&el!==note;el=el.nextElementSibling)if(el.tagName==="SECTION")secs.push(el);secs.forEach(function(x){x.style.paddingTop="";x.style.paddingBottom="";x.querySelectorAll(".head h2,.txt").forEach(function(e){e.style.fontSize=""})});if(window.fitFirst)fitFirst();if(innerWidth<=820)return;var nav=document.querySelector("header"),nh=(nav&&nav.offsetHeight)||56,Y=function(el){var t=0;while(el){t+=el.offsetTop;el=el.offsetParent}return t},top=Y(f),bot=Y(note)+note.offsetHeight-parseFloat(getComputedStyle(note).paddingBottom||0);var over=(bot-top)-(innerHeight-nh+28-56);if(over<=0)return;var room=[],sum=0,MIN=12;secs.forEach(function(x,i){var cs=getComputedStyle(x),a=Math.max(0,parseFloat(cs.paddingTop)-(i?MIN:46)),b=x===strip?0:Math.max(0,parseFloat(cs.paddingBottom)-MIN);room.push([a,b]);sum+=a+b});if(!sum)return;var k=Math.min(1,over/sum);secs.forEach(function(x,i){var cs=getComputedStyle(x);x.style.paddingTop=(parseFloat(cs.paddingTop)-room[i][0]*k)+"px";x.style.paddingBottom=(parseFloat(cs.paddingBottom)-room[i][1]*k)+"px"});var ov=function(){return (Y(note)+note.offsetHeight-parseFloat(getComputedStyle(note).paddingBottom||0))-Y(f)-(innerHeight-nh+28-56)};if(ov()>0){var tx=[];secs.forEach(function(x){if(x.classList.contains("block"))x.querySelectorAll(".head h2,.txt").forEach(function(e){tx.push([e,parseFloat(getComputedStyle(e).fontSize)])})});for(var q=.97;q>.8&&ov()>0;q-=.03)tx.forEach(function(a){a[0].style.fontSize=(a[1]*q).toFixed(2)+"px"})}}
 window.fitSecond=fitSecond;var t;addEventListener("resize",function(){clearTimeout(t);t=setTimeout(fitSecond,450)});addEventListener("load",function(){setTimeout(fitSecond,600)});(document.fonts&&document.fonts.ready||Promise.resolve()).then(function(){setTimeout(fitSecond,700)})})();</script>
