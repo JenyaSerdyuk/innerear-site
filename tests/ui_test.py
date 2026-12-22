@@ -18,10 +18,10 @@ def ok(name,cond,info=''):
     global count;count+=1
     if not cond:fails.append(name);print('FAIL',name,info,flush=True)
 ST="()=>({y:Math.round(scrollY),max:document.documentElement.scrollHeight-innerHeight,h:[...document.querySelectorAll('.half')].map(e=>Math.round(new DOMMatrix(getComputedStyle(e).transform).m41)),lock:document.documentElement.classList.contains('scene-lock'),ov:document.documentElement.scrollWidth-innerWidth})"
-async def page(b,path,size,wait=1500,js=''):
+async def page(b,path,size,wait=1500,js='',cookies=True):
     w,h,m=SZ[size];c=await b.new_context(viewport={'width':w,'height':h},is_mobile=bool(m),has_touch=bool(m))
     await c.route(lambda u:not u.startswith('http://127.0.0.1'),lambda r:r.abort())
-    await c.add_init_script("try{localStorage.setItem('ie_consent','necessary')}catch(e){};"+js)
+    await c.add_init_script(("try{localStorage.setItem('ie_consent','necessary')}catch(e){};" if cookies else '')+js)
     pg=await c.new_page();pg.mob,pg.w,pg.h,pg.errs,pg.ext=bool(m),w,h,[],[]
     pg.on('pageerror',lambda e:pg.errs.append(str(e)[:200]));pg.on('request',lambda r:pg.ext.append(r.url) if not r.url.startswith(('http://127.0.0.1','data:','blob:')) else None)
     pg.on('response',lambda r:pg.errs.append(f'{r.status} {r.url}') if r.status>=400 and 'favicon' not in r.url else None)
@@ -133,7 +133,7 @@ async def checkout(b,size,path='en/'):
     r=await pg.evaluate("()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),c=q('#coCt'),g=q('#coGo');return{c:[c.top,c.bottom],g:[g.top,g.bottom],h:innerHeight,ov:document.querySelector('.co-card').scrollWidth-document.querySelector('.co-card').clientWidth}}");ok(n+'contact and button in view',r['c'][0]>=0 and r['c'][1]<=r['g'][0]+1 and r['g'][1]<=r['h']+1 and r['ov']<=0,r)
     await pg.go_back();await pg.wait_for_timeout(300);s=await st(pg);ok(n+'Back closes, page stays',not await pg.evaluate(vis) and abs(s['y']-y)<=2 and path in pg.url,(s,y,pg.url))
     await open_();await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);ok(n+'Escape closes',not await pg.evaluate(vis));ok(n+'focus returns',await pg.evaluate("document.activeElement.getAttribute('href')==='#reserve'"))
-    await open_();await pg.mouse.click(4,4);await pg.wait_for_timeout(300);ok(n+'tap outside closes',not await pg.evaluate(vis));await open_()
+    await open_();await pg.wait_for_timeout(300);await pg.mouse.click(4,4);await pg.wait_for_timeout(300);ok(n+'tap outside closes',not await pg.evaluate(vis));await open_()
     for i in range(24):await pg.keyboard.press('Tab')
     ok(n+'Tab stays inside',await pg.evaluate("document.getElementById('co').contains(document.activeElement)"))
     # every combination of plan, quantity and payment against the server's own count
@@ -161,10 +161,63 @@ async def checkout(b,size,path='en/'):
     row=dict(zip(R[0],R[1])) if len(R)>1 else {};ok(n+'the row is right',row.get('plan')=='dep' and row.get('qty')==3 and row.get('pay')=='crypto' and row.get('now')==calc(M['dep'],'crypto',3) and row.get('total')==calc(M['list'],'crypto',3),row)
     ev=await pg.evaluate("(window.dataLayer||[]).map(e=>e.event)");ok(n+'events',ev.count('lead_saved')==1 and 'checkout_start' in ev and 'page_view' in ev and not any('urchase' in str(e) for e in ev),ev)
     await pg.click('#coDone .btn');await pg.wait_for_timeout(300);ok(n+'closes after success',not await pg.evaluate(vis))
+    # the same order again, at once and after a reload, by another page and in another letter case: still one row; a changed order is a new row
+    async def order(p,mail='test@example.org',extra=''):
+        await p.evaluate('openCheckout()');await p.wait_for_timeout(550);await p.evaluate(extra or '1');await p.fill('#coCt',mail);await p.click('#coGo');await p.wait_for_timeout(700);r=await p.is_visible('#coDone');await p.click('#coDone .btn') if r else None;await p.wait_for_timeout(300);return r
+    keep=await pg.evaluate("(window.dataLayer||[]).filter(e=>e.event==='lead_saved').length")
+    ok(n+'same order again: answered, one row',await order(pg) and len(rows()['Preorders'])==2,len(rows()['Preorders']));ok(n+'same order again: event not counted twice',await pg.evaluate("dataLayer.filter(e=>e.event==='lead_saved').length")==keep)
+    same="document.querySelector('#co [data-plan=dep]').click();document.querySelector('#co [data-qs=\"3\"]').click();document.querySelector('#co [data-cm=crypto]').click()"
+    await pg.reload();await pg.wait_for_timeout(1500);ok(n+'after a reload: one row',await order(pg,extra=same) and len(rows()['Preorders'])==2)
+    ok(n+'after a reload: no new event',await pg.evaluate("dataLayer.filter(e=>e.event==='lead_saved').length")==0)
+    other=await pg.context.new_page();await other.goto(U+('fr/' if path!='ru/' else 'ru/')+'?utm_source=x');await other.wait_for_timeout(1500);ok(n+'other tab, other page: one row',await order(other,'TEST@Example.org',same) and len(rows()['Preorders'])==2);await other.close()
+    ok(n+'changed order: new row',await order(pg,extra="document.querySelector('#co [data-qs=\"2\"]').click()") and len(rows()['Preorders'])==3,len(rows()['Preorders']))
     # contact form
     mode['m']='offline';await pg.fill('#cEm','test@example.org');await pg.fill('#cMsg','hello');await pg.click('#cform button');await pg.wait_for_timeout(300);ok(n+'message: failure keeps the text',await pg.input_value('#cMsg')=='hello' and 'bad' in await pg.get_attribute('#cOk','class'))
     mode['m']='ok';await pg.click('#cform button');await pg.wait_for_timeout(400);ok(n+'message saved',len(rows()['Messages'])==2 and 'ok' in (await pg.get_attribute('#cOk','class')).split())
     ok(n+'no page errors',not [e for e in pg.errs if '500' not in e],pg.errs[:3]);await pg.context.close()
+async def buy(b):
+    # every Buy button with a real tap or click: a new visitor with the cookie note, a quick reopening, a double press, a press before the scripts are ready
+    B={'nav':'.nbuy','strip':'.buybar .btn','card':'#sbtn','final':'.fbuy'}
+    for size in SZ:
+        for note in(True,False):
+            pg=await page(b,'en/',size,cookies=not note);await move(pg,1);await pg.wait_for_timeout(1900);n=f'[{size}{" cookie note" if note else ""}] '
+            press=lambda x,y:pg.touchscreen.tap(x,y) if pg.mob else pg.mouse.click(x,y);isopen=lambda:pg.evaluate("!document.getElementById('co').hidden")
+            for k,q in B.items():
+                await pg.evaluate("([k,q])=>scrollTo(0,k==='nav'?2000:k==='final'?1e6:scrollY+document.querySelector(q).getBoundingClientRect().top-innerHeight*.6)",[k,q]);await pg.wait_for_timeout(2600 if k=='final' else 900)
+                x,y,top=await pg.evaluate("q=>{const e=document.querySelector(q),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,pts=[[x,y],[r.left+6,y],[r.right-6,y],[x,r.top+5],[x,r.bottom-5]];return[x,y,pts.filter(p=>!e.contains(document.elementFromPoint(...p))).length]}",q)
+                ok(n+k+': nothing lies on Buy',top==0,top);await press(x,y);await pg.wait_for_timeout(400);ok(n+k+': opens',await isopen())
+                if note:await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);continue
+                await pg.wait_for_timeout(300)
+                for gap in(0,60,200):
+                    await pg.evaluate("document.querySelector('.co-x').click()");await pg.wait_for_timeout(gap) if gap else None;await press(x,y);await pg.wait_for_timeout(450);ok(n+k+f': opens again {gap} ms after closing',await isopen())
+                await pg.wait_for_timeout(500);await pg.keyboard.press('Escape');await pg.wait_for_timeout(600)
+                for gap in(60,130,300):
+                    await press(x,y);await pg.wait_for_timeout(gap);await press(x,y);await pg.wait_for_timeout(500)
+                    r=await pg.evaluate("[!document.getElementById('co').hidden,document.getElementById('coErr').textContent,...['[data-qs=\"1\"]','[data-cm=card]','[data-plan=full]'].map(q=>document.querySelector('#co '+q).getAttribute('aria-checked'))]");ok(n+k+f': double press {gap} ms changes nothing',r==[True,'','true','true','true'],r)
+                    await pg.wait_for_timeout(500);await pg.keyboard.press('Escape');await pg.wait_for_timeout(500)
+            ok(n+'buy: no page errors',not pg.errs,pg.errs[:2])
+            if note:
+                await pg.evaluate("scrollTo(0,1500)");await pg.wait_for_timeout(900);ok(n+'the cookie note comes back',await pg.is_visible('#ckb'));await pg.click('#ckb [data-ck=necessary]');await pg.wait_for_timeout(100);ok(n+'the cookie note can be answered',await pg.is_hidden('#ckb'))
+            await pg.context.close()
+    # the page is still loading: the scripts at its end have not come yet
+    async def slow(reader,writer):   # sends the page up to the checkout script, waits 3 s, sends the rest
+        req=(await reader.readuntil(b'\r\n\r\n')).decode();path=req.split(' ')[1].split('?')[0];f=ROOT+path+('index.html' if path.endswith('/') else '')
+        if not os.path.isfile(f):writer.write(b'HTTP/1.1 404 x\r\nConnection: close\r\n\r\n')
+        else:
+            d=open(f,'rb').read();k='text/html; charset=utf-8' if f.endswith('html') else 'font/woff2' if f.endswith('woff2') else 'image/webp'
+            writer.write(f'HTTP/1.1 200 OK\r\nContent-Type: {k}\r\nConnection: close\r\n\r\n'.encode())
+            if f.endswith('html'):
+                cut=d.rindex(b'<script>',0,d.index(b'/* checkout window: plan'));writer.write(d[:cut]);await writer.drain();await asyncio.sleep(3);d=d[cut:]
+            writer.write(d)
+        try:await writer.drain();writer.close()
+        except Exception:pass
+    sv=await asyncio.start_server(slow,'127.0.0.1',0);port=sv.sockets[0].getsockname()[1]
+    for q in('.buybar .btn','#sbtn'):
+        c=await b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);pg=await c.new_page()
+        await pg.goto(f'http://127.0.0.1:{port}/en/',wait_until='commit');await pg.wait_for_selector(q,state='attached');await pg.wait_for_timeout(500)
+        early=await pg.evaluate("q=>{const r=typeof openCheckout;document.querySelector(q).click();return[r,window.__buyEarly]}",q);await pg.wait_for_timeout(4500)
+        ok(f'slow page, early press on {q}',early==['undefined',1] and await pg.is_visible('#coCt') and '?' not in pg.url,(early,pg.url));await c.close()
+    sv.close()
 async def others(b):
     # offers A and B lead into the same checkout and mark the row
     for x in 'ab':
@@ -176,9 +229,11 @@ async def others(b):
     call('reset');pg=await page(b,'ref/?lang=en','390');st_={'on':False}
     async def g(r):
         if not st_['on']:return await r.abort()
-        c=call('gas',r.request.post_data.encode());await r.fulfill(status=c[0],headers={'access-control-allow-origin':'*'},content_type='application/json',body=c[1])
+        c=call('gas',r.request.post_data.encode())
+        if st_['on']=='lost':return await r.abort()
+        await r.fulfill(status=c[0],headers={'access-control-allow-origin':'*'},content_type='application/json',body=c[1])
     await pg.context.route('https://script.google.com/**',g);await pg.fill('#em','test@example.org');await pg.click('#f button');await pg.wait_for_timeout(300);ok('partner: failure shows no link',await pg.is_hidden('#mine') and await pg.inner_text('#err')!='')
-    st_['on']=True;await pg.click('#f button');await pg.wait_for_timeout(400);R=rows()['Partners'];ok('partner: saved, link shown',await pg.is_visible('#mine') and len(R)==2 and dict(zip(*R))['code'] in await pg.inner_text('#url'),R);await pg.context.close()
+    st_['on']='lost';await pg.click('#f button');await pg.wait_for_timeout(300);await pg.reload();await pg.wait_for_timeout(400);await pg.fill('#em','test@example.org');st_['on']=True;await pg.click('#f button');await pg.wait_for_timeout(400);R=rows()['Partners'];ok('partner: saved, link shown',await pg.is_visible('#mine') and len(R)==2 and dict(zip(*R))['code'] in await pg.inner_text('#url'),R);await pg.context.close()
     # the same page against the Cloudflare variant of the server
     call('reset');pg=await page(b,'en/','1440',js="window.IE_LEADS='/api/requests';")
     async def api(r):c=call('api',r.request.post_data.encode(),{'content-type':r.request.headers.get('content-type',''),'idempotency-key':r.request.headers.get('idempotency-key','')});await r.fulfill(status=c[0],content_type='application/json',body=c[1])
@@ -207,11 +262,12 @@ async def langs(b,l):
         r=await pg.evaluate("()=>{const c=document.querySelector('.co-card'),cr=c.getBoundingClientRect();return[c.scrollWidth-c.clientWidth,[...c.querySelectorAll('button:not(.why),.co-sum span,b')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>cr.right+1||e.getBoundingClientRect().left<cr.left-1)).map(e=>e.className+' '+e.textContent.trim().slice(0,25))]}");ok(n+'checkout fits',r[0]<=1 and not r[1],r)
         ok(n+'no page errors',not pg.errs and not pg.ext,(pg.errs+pg.ext)[:3]);await pg.context.close()
 async def main():
-    want=sys.argv[1:] or ['scroll','rest','checkout','others','langs']
+    want=sys.argv[1:] or ['scroll','rest','buy','checkout','others','langs']
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
         jobs=[]
         if 'scroll' in want:jobs+=[lambda s=s:scroll(b,s) for s in SZ]
+        if 'buy' in want:jobs+=[lambda:buy(b)]
         if 'rest' in want:jobs+=[lambda:rest(b),lambda:recorder(b)]
         for j in jobs:
             try:await j()

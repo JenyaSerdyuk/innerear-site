@@ -7,7 +7,7 @@ export function d1(){const db=new DatabaseSync(':memory:');db.exec(file('db/requ
 export function gas(){const tabs={},opened={locks:0};
  // like the real sheet: a leading apostrophe is swallowed, digits become numbers
  const put=v=>typeof v==='string'&&v[0]==="'"?v.slice(1):typeof v==='string'&&/^\d+$/.test(v)?Number(v):typeof v==='string'&&v[0]==='='?'#FORMULA':v;
- const sheet=n=>({appendRow:r=>tabs[n].push(r.map(put)),getRange:(a,c,h,w)=>typeof a==='string'?{createTextFinder:t=>({matchEntireCell:()=>({findNext:()=>{const i=tabs[n].findIndex(r=>r[1]===t);return i<0?null:{getRow:()=>i+1}}})})}:{getValues:()=>[tabs[n][a-1].slice(c-1,c-1+w)]}});
+ const sheet=n=>({getLastRow:()=>tabs[n].length,appendRow:r=>tabs[n].push(r.map(put)),getRange:(a,c,h,w)=>typeof a==='string'?{createTextFinder:t=>({matchEntireCell:()=>({findNext:()=>{const i=tabs[n].findIndex(r=>r[1]===t);return i<0?null:{getRow:()=>i+1}}})})}:{getValues:()=>tabs[n].slice(a-1,a-1+h).map(r=>r.slice(c-1,c-1+w))}});
  const book={getSheetByName:n=>tabs[n]?sheet(n):null,insertSheet:n=>{tabs[n]=[];return sheet(n)}};
  const box={SpreadsheetApp:{getActiveSpreadsheet:()=>book,flush(){}},LockService:{getScriptLock:()=>({waitLock(){opened.locks++},releaseLock(){opened.locks--}})},ContentService:{MimeType:{JSON:'json'},createTextOutput:t=>({t,setMimeType(){return this}})}};
  vm.createContext(box);vm.runInContext(file('server/apps-script.gs'),box);

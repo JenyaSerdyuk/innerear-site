@@ -53,5 +53,12 @@ function clean(p) {
   }
   return null; /* a cart ("order") does not exist on this site: one product, 1 to 3 pieces */
 }
+/* What makes two requests the same one, whatever number, page or letter case they came with. The servers keep one such request a day. */
+function twin(o) {
+  var who = function (x) { x = String(x).trim(); return x.indexOf('@') < 0 ? x.replace(/\D/g, '').replace(/^00/, '') : x.toLowerCase(); };
+  if (o.type === 'reservation') return ['r', who(o.contact), o.plan, o.qty, o.pay, o.currency].join('|');
+  if (o.type === 'contact') return ['c', who(o.email), String(o.message).trim().replace(/\s+/g, ' ')].join('|');
+  return ['p', who(o.email), o.code].join('|');
+}
 /* RULES-END */
-export { price, clean };
+export { price, clean, twin };

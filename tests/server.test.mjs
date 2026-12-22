@@ -27,10 +27,24 @@ for(const x of [R,{...R,contact:'0049 151 0000000'.replace(/ /g,'')},{...R,conta
  for(const _ of [1,2]){const r=await is('sheet saves '+x.type,G.post(b),200);assert.deepEqual([r.saved,r.id],[true,i])}assert.equal(G.rows(tab),was+1);
  await is('sheet, other body',G.post(form({...x,utm_source:'z'},i)),409);assert.equal(G.rows(tab),was+1)}
 assert.equal(G.opened.locks,0);const flat=JSON.stringify(G.tabs);assert(!flat.includes('[object')&&!flat.includes('#FORMULA')&&flat.includes('00491510000000'),flat);
+// Duplicates: the same request with a new number, from another page, in another letter case or five at once is still one row a day
+{const d=d1(),to={env:{LEADS:d.LEADS}},s=(o,x={})=>send(o,{...to,...x}),g=gas(),f=o=>g.post(form(o)),tel={...R,contact:'+1 555 000 1234'};
+ assert.equal((await is('first',s(R),200)).repeat,undefined);
+ for(const o of [R,{...R,contact:' Test@Example.org '.trim()},{...R,lang:'de',page:'/de/',utm_source:'ig',ref:'abcd'},{...R,variant:'b'}])assert.equal((await is('repeat',s(o),200)).repeat,true);
+ assert.equal(d.count(),1);await Promise.all([1,2,3,4,5].map(()=>is('at once',s(tel),200)));assert.equal(d.count(),2);assert.equal((await is('same phone, other spelling',s({...R,contact:'001 (555) 000-1234'}),200)).repeat,true);assert.equal(d.count(),2);
+ // a changed order is a new order; so are another person and another day
+ for(const o of [{...R,qty:2},{...R,plan:'dep'},{...R,pay:'crypto'},{...R,lang:'ru'},{...R,contact:'other@example.org'}])assert.equal((await is('other order',s(o),200)).repeat,undefined);assert.equal(d.count(),7);
+ d.db.exec("UPDATE requests SET created_at=datetime('now','-25 hours')");assert.equal((await is('next day',s(R),200)).repeat,undefined);assert.equal(d.count(),8);
+ // the same in the sheet
+ assert.equal(f(R).repeat,undefined);for(const o of [R,{...R,contact:'TEST@example.org'},{...R,lang:'de'},{...R,variant:'b'}])assert.equal((await is('sheet repeat',f(o),200)).repeat,true);assert.equal(g.rows('Preorders'),1);
+ f(tel);assert.equal(f({...R,contact:'15550001234'}).repeat,true);assert.equal(g.rows('Preorders'),2);f({...R,qty:3});f({...R,lang:'ru'});assert.equal(g.rows('Preorders'),4);
+ g.tabs.Preorders.slice(1).forEach(r=>r[0]=new Date(Date.now()-90000e3));assert.equal(f(R).repeat,undefined);assert.equal(g.rows('Preorders'),5);
+ const m={type:'contact',lang:'en',email:'test@example.org',message:'hello  there'};f(m);assert.equal(f({...m,message:'hello there '}).repeat,true);f({...m,message:'second question'});assert.equal(g.rows('Messages'),2);
+ const c={type:'partner',lang:'en',email:'test@example.org',code:'abcd123'};f(c);assert.equal(f(c).repeat,true);assert.equal(g.rows('Partners'),1);assert.equal(g.opened.locks,0)}
 // IE-03: the money is counted on the server; sums from a browser are ignored
 assert.deepEqual(price('full',1,'card','en'),{currency:'$',total:139,now:139,rest:0});assert.deepEqual(price('dep',1,'card','en'),{currency:'$',total:229,now:69,rest:160});
 assert.deepEqual(price('dep',1,'card','ru'),{currency:'₽',total:21490,now:6450,rest:15040});
-const c=uuid();await is('cheat',send({...R,total:1,now:1,rest:0},{id:c}),200);const row=JSON.parse(D.db.prepare('select payload from requests where id=?').get(c).payload);assert.deepEqual([row.total,row.now,row.rest],[139,139,0]);
+const c=uuid();await is('cheat',send({...R,contact:'cheat@example.org',total:1,now:1,rest:0},{id:c}),200);const row=JSON.parse(D.db.prepare('select payload from requests where id=?').get(c).payload);assert.deepEqual([row.total,row.now,row.rest],[139,139,0]);
 // both servers carry the same rules
 const cut=f=>{const s=readFileSync(new URL('../'+f,import.meta.url),'utf8');return s.slice(s.indexOf('/* RULES-START */'),s.indexOf('/* RULES-END */'))};assert.equal(cut('functions/api/rules.js'),cut('server/apps-script.gs'));
 assert(!logs.some(l=>/@|\d{7}/.test(l)),'contacts in the log');

@@ -55,6 +55,13 @@ function clean(p) {
   }
   return null; /* a cart ("order") does not exist on this site: one product, 1 to 3 pieces */
 }
+/* What makes two requests the same one, whatever number, page or letter case they came with. The servers keep one such request a day. */
+function twin(o) {
+  var who = function (x) { x = String(x).trim(); return x.indexOf('@') < 0 ? x.replace(/\D/g, '').replace(/^00/, '') : x.toLowerCase(); };
+  if (o.type === 'reservation') return ['r', who(o.contact), o.plan, o.qty, o.pay, o.currency].join('|');
+  if (o.type === 'contact') return ['c', who(o.email), String(o.message).trim().replace(/\s+/g, ' ')].join('|');
+  return ['p', who(o.email), o.code].join('|');
+}
 /* RULES-END */
 
 var TABS = {
@@ -88,6 +95,15 @@ function doPost(e) {
       var old = sheet.getRange(found.getRow(), 3, 1, row.length - 2).getValues()[0], bare = function (v) { return String(v).replace(/^'/, ''); };
       var same = row.slice(2).every(function (v, i) { return bare(v) === bare(old[i]); });
       return answer(same ? { saved: true, id: id } : { saved: false, error: 409 });
+    }
+    /* another number, but the same request is already in the sheet today: no second row */
+    var last = sheet.getLastRow(), from = Math.max(2, last - 1999), key = twin(o), day = Date.now() - 864e5;
+    var rows = last < 2 ? [] : sheet.getRange(from, 1, last - from + 1, row.length).getValues();
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (new Date(rows[i][0]).getTime() < day) continue;
+      var was = { type: o.type };
+      tab[1].forEach(function (n, j) { was[n] = typeof rows[i][j] === 'string' ? rows[i][j].replace(/^'/, '') : rows[i][j]; });
+      if (twin(was) === key) return answer({ saved: true, id: id, repeat: true });
     }
     sheet.appendRow(row); SpreadsheetApp.flush();
     return answer({ saved: true, id: id });
