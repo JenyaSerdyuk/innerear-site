@@ -5,6 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 node --no-warnings tests/order-validation.test.mjs
 node --no-warnings tests/server.test.mjs
+if node -e "import('playwright').catch(()=>process.exit(1))" 2>/dev/null; then CHROME="${CHROME:-/usr/bin/google-chrome}" node --no-warnings tests/finish.mjs; else echo "SKIPPED finish.mjs: npm i playwright --no-save"; fi
 python3 tests/ui_test.py buy rest
 python3 tests/ui_test.py checkout others
 python3 tests/ui_test.py scroll

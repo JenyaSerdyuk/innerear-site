@@ -225,6 +225,38 @@ async def buy(b):
         early=await pg.evaluate("q=>{const r=typeof openCheckout;document.querySelector(q).click();return[r,window.__buyEarly]}",q);await pg.wait_for_timeout(4500)
         ok(f'slow page, early press on {q}',early==['undefined',1] and await pg.is_visible('#coCt') and '?' not in pg.url,(early,pg.url));await c.close()
     sv.close()
+async def unseen(b):
+    # the window is closed while the order is on its way: the answer waits for the visitor
+    for size,path in(('390','en/'),('1440','en/'),('390','ar/'),('320','ru/')):
+        for way in('cross','outside','Escape','Back'):
+            call('reset');gate=asyncio.Event();mode={'m':'hold'};n=f'[{size} {path} {way}] unseen: ';pg=await page(b,path,size)
+            async def gas(r):
+                H={'access-control-allow-origin':'*'};c=call('gas',r.request.post_data.encode())
+                if mode['m'] in('hold','holdfail'):await gate.wait()
+                if mode['m'] in('holdfail','fail'):return await r.abort()
+                await r.fulfill(status=c[0],headers=H,content_type='application/json',body=c[1])
+            await pg.context.route('https://script.google.com/**',gas);await move(pg,1);await pg.wait_for_timeout(1700);await pg.evaluate("scrollTo(0,1800)");await pg.wait_for_timeout(900)
+            async def press():
+                x,y=await pg.evaluate("()=>{const r=document.querySelector('.nbuy').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}");await (pg.touchscreen.tap(x,y) if pg.mob else pg.mouse.click(x,y));await pg.wait_for_timeout(650)
+            async def shut():
+                if way=='cross':await pg.click('.co-x')
+                elif way=='outside':await pg.mouse.click(4,pg.h-4 if not pg.mob else 6)
+                elif way=='Escape':await pg.keyboard.press('Escape')
+                else:await pg.go_back()
+                await pg.wait_for_timeout(250)
+            H=lambda:pg.evaluate("document.getElementById('co').hidden")
+            await press();await pg.fill('#coCt','one@example.org');await pg.click('#coGo');await pg.wait_for_timeout(200);await shut();ok(n+'closes',await H())
+            await press();ok(n+'still on its way: says so, cannot be sent twice',await pg.is_disabled('#coGo') and await pg.is_hidden('#coDone'));await shut();gate.set();await pg.wait_for_timeout(400)
+            ok(n+'hidden button is not focused',await pg.evaluate("!document.activeElement.closest('#co')"))
+            await press();ok(n+'the answer is shown at the next opening',await pg.is_visible('#coDone') and 'one@example.org' in await pg.inner_text('#coDoneP') and await pg.is_visible('#coNew'))
+            w=await pg.evaluate("()=>{const c=document.querySelector('.co-card'),a=document.querySelector('#coDone .btn').getBoundingClientRect(),z=document.getElementById('coNew').getBoundingClientRect();return[c.scrollWidth-c.clientWidth,Math.abs(a.left-z.left),Math.abs(a.right-z.right),z.bottom-innerHeight]}");ok(n+'both buttons share their edges and fit',w[0]<=0 and w[1]<=1 and w[2]<=1 and w[3]<=0,w)
+            ok(n+'one row, one event',len(rows()['Preorders'])==2 and await pg.evaluate("dataLayer.filter(e=>e.event==='lead_saved').length")==1)
+            await pg.click('#coNew');await pg.wait_for_timeout(150);mode['m']='ok';ok(n+'a new order can be started',await pg.is_visible('#coCt') and await pg.is_enabled('#coGo') and await pg.inner_text('#coErr')=='')
+            await pg.fill('#coCt','two@example.org');await pg.click('#coGo');await pg.wait_for_timeout(700);ok(n+'and saved as a second row',len(rows()['Preorders'])==3 and 'two@example.org' in await pg.inner_text('#coDoneP') and await pg.is_hidden('#coNew'));await shut()
+            await press();ok(n+'an answer already read is not shown again',await pg.is_visible('#coCt') and await pg.is_hidden('#coDone'))
+            gate.clear();mode['m']='holdfail';await pg.fill('#coCt','three@example.org');await pg.click('#coGo');await pg.wait_for_timeout(150);await shut();gate.set();await pg.wait_for_timeout(300);await press()
+            ok(n+'an error waits too, the contact stays',await pg.inner_text('#coErr')!='' and await pg.input_value('#coCt')=='three@example.org' and await pg.is_enabled('#coGo'))
+            mode['m']='ok';await pg.click('#coGo');await pg.wait_for_timeout(700);ok(n+'the repeat gives the same row',len(rows()['Preorders'])==4 and await pg.is_visible('#coDone'),len(rows()['Preorders']));ok(n+'contacts are not kept in the storage',await pg.evaluate("!JSON.stringify([{...localStorage},{...sessionStorage}]).includes('example.org')"));ok(n+'no page errors',not pg.errs,pg.errs[:2]);await pg.context.close()
 async def others(b):
     # offers A and B lead into the same checkout and mark the row
     for x in 'ab':
@@ -250,7 +282,11 @@ async def others(b):
     await pg.route('**/api/requests',api);await pg.evaluate('openCheckout()');await pg.fill('#coCt','+1 555 000 1234');await pg.click('#coGo');await pg.wait_for_timeout(500);R=rows()['d1'];ok('requests.js: saved from the page',await pg.is_visible('#coDone') and len(R)==1 and json.loads(R[0]['payload'])['now']==139,R);await pg.context.close()
 async def langs(b,l):
     for size in('320','390','phone-side','768','1366'):
-        pg=await page(b,l+'/',size);n=f'[{l} {size}] ';await move(pg,1);await pg.wait_for_timeout(1700)
+        pg=await page(b,l+'/',size);n=f'[{l} {size}] '
+        nm=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#intro .half .word')][0].querySelectorAll('.ch');return[...c].map(e=>[e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('').replace(/\\s/g,'')}");ok(n+'the name reads INNER EAR',nm=='INNEREAR',nm)
+        ft=await pg.evaluate("[parseInt(document.querySelector('[data-i=h2]').textContent),document.querySelectorAll('#hears>li').length]");ok(n+'as many features as promised',ft[0]==ft[1],ft)
+        fp=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#fphr .pb .c')].filter(e=>/[a-z]/i.test(e.textContent));return[...c].map(e=>[Math.round(e.getBoundingClientRect().top/20),e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('').toLowerCase()}");ok(n+'the last line reads inner ear',not fp or 'innerear' in fp,fp)
+        await move(pg,1);await pg.wait_for_timeout(1700)
         T=await pg.evaluate("document.body.innerText");ok(n+'no draft words',not any(w in T for w in('Prototype','prototype','On the live site','undefined','NaN','[object')))
         ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight&&![...document.querySelectorAll('.soc')].some(e=>e.offsetHeight)"))
         if pg.w<=820:
@@ -279,6 +315,7 @@ async def main():
         b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
         jobs=[]
         if 'scroll' in want:jobs+=[lambda s=s:scroll(b,s) for s in SZ]
+        if 'checkout' in want:jobs+=[lambda:unseen(b)]
         if 'buy' in want:jobs+=[lambda:buy(b)]
         if 'rest' in want:jobs+=[lambda:rest(b),lambda:recorder(b)]
         for j in jobs:
