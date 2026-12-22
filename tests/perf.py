@@ -7,7 +7,7 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,director
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
     for mob in (True,False):
       c=await b.new_context(viewport={'width':390,'height':760} if mob else {'width':1440,'height':800},is_mobile=mob,has_touch=mob,device_scale_factor=2 if mob else 1)
       await c.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=204,content_type='text/javascript'))

@@ -56,6 +56,11 @@ async def scroll(b,size):
         await move(pg,1,2,30);await pg.keyboard.press('End');s=await until(pg,lambda s:s['y']>=s['max']-2);ok(n+'End after the wheel',s['y']>=s['max']-2,s)
         await pg.wait_for_timeout(1500);await pg.keyboard.press('Home');s=await until(pg,lambda s:s['y']<=2);ok(n+'Home',s['y']<=2,s)
         await pg.wait_for_timeout(1500);await move(pg,1);await pg.wait_for_timeout(1500);y=(await st(pg))['y'];await pg.keyboard.press('PageDown');s=await until(pg,lambda s:s['y']>y+300);ok(n+'PageDown',s['y']>y+300,s)
+    # keys on the closed first screen; Back and then Forward
+    if not pg.mob:
+        for k in('End','PageDown',' '):
+            q=await page(b,'en/',size);await q.keyboard.press(k);s=await until(q,(lambda s:s['y']>=s['max']-2) if k=='End' else (lambda s:opened(s) and not s['lock']),5000);ok(n+f'{k!r} on the closed screen',s['y']>=s['max']-2 if k=='End' else opened(s) and not s['lock'],s);await q.context.close()
+        q=await page(b,'en/',size);await q.keyboard.press('Tab');ok(n+'Tab does not go into the hidden menu',await q.evaluate("!document.activeElement.closest('#nav')"));await q.context.close()
     # five passes there and back: the same place always looks the same (WEB-04)
     ref={}
     for q in range(0,21):await pg.evaluate("q=>scrollTo(0,q/20*(document.documentElement.scrollHeight-innerHeight))",q);await pg.wait_for_timeout(250)   # everything has appeared once
@@ -132,6 +137,7 @@ async def checkout(b,size,path='en/'):
     await open_();ok(n+'opens',await pg.evaluate(vis))
     r=await pg.evaluate("()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),c=q('#coCt'),g=q('#coGo');return{c:[c.top,c.bottom],g:[g.top,g.bottom],h:innerHeight,ov:document.querySelector('.co-card').scrollWidth-document.querySelector('.co-card').clientWidth}}");ok(n+'contact and button in view',r['c'][0]>=0 and r['c'][1]<=r['g'][0]+1 and r['g'][1]<=r['h']+1 and r['ov']<=0,r)
     await pg.go_back();await pg.wait_for_timeout(300);s=await st(pg);ok(n+'Back closes, page stays',not await pg.evaluate(vis) and abs(s['y']-y)<=2 and path in pg.url,(s,y,pg.url))
+    await pg.go_forward();await pg.wait_for_timeout(400);ok(n+'Forward brings the window back',await pg.evaluate(vis));await pg.wait_for_timeout(300);await pg.click('.co-x');await pg.wait_for_timeout(400);ok(n+'and the cross closes it',not await pg.evaluate(vis))
     await open_();await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);ok(n+'Escape closes',not await pg.evaluate(vis));ok(n+'focus returns',await pg.evaluate("document.activeElement.getAttribute('href')==='#reserve'"))
     await open_();await pg.wait_for_timeout(300);await pg.mouse.click(4,4);await pg.wait_for_timeout(300);ok(n+'tap outside closes',not await pg.evaluate(vis));await open_()
     for i in range(24):await pg.keyboard.press('Tab')
@@ -171,6 +177,7 @@ async def checkout(b,size,path='en/'):
     ok(n+'after a reload: no new event',await pg.evaluate("dataLayer.filter(e=>e.event==='lead_saved').length")==0)
     other=await pg.context.new_page();await other.goto(U+('fr/' if path!='ru/' else 'ru/')+'?utm_source=x');await other.wait_for_timeout(1500);ok(n+'other tab, other page: one row',await order(other,'TEST@Example.org',same) and len(rows()['Preorders'])==2);await other.close()
     ok(n+'changed order: new row',await order(pg,extra="document.querySelector('#co [data-qs=\"2\"]').click()") and len(rows()['Preorders'])==3,len(rows()['Preorders']))
+    await pg.evaluate('openCheckout()');await pg.wait_for_timeout(550);await pg.fill('#coCt','number@example.org');await pg.click('#coGo');await pg.wait_for_timeout(700);num=(await pg.inner_text('#coNum')).split(':')[-1].strip();last=rows()['Preorders'][-1][1];ok(n+'order number on the screen is the number in the sheet',len(num)==8 and last.upper().startswith(num),(num,last));await pg.click('#coDone .btn');await pg.wait_for_timeout(300)
     # contact form
     mode['m']='offline';await pg.fill('#cEm','test@example.org');await pg.fill('#cMsg','hello');await pg.click('#cform button');await pg.wait_for_timeout(300);ok(n+'message: failure keeps the text',await pg.input_value('#cMsg')=='hello' and 'bad' in await pg.get_attribute('#cOk','class'))
     mode['m']='ok';await pg.click('#cform button');await pg.wait_for_timeout(400);ok(n+'message saved',len(rows()['Messages'])==2 and 'ok' in (await pg.get_attribute('#cOk','class')).split())
@@ -225,6 +232,9 @@ async def others(b):
         await pg.context.route('https://script.google.com/**',lambda r:(lambda c:r.fulfill(status=c[0],headers={'access-control-allow-origin':'*'},content_type='application/json',body=c[1]))(call('gas',r.request.post_data.encode())))
         ok(f'offer {x}: no mail link',await pg.locator('a[href^="mailto"]').count()==0);ok(f'offer {x}: fits',await pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         await pg.click('#order a.btn');await pg.wait_for_timeout(1500);ok(f'offer {x}: checkout opens',await pg.is_visible('#coCt'),pg.url);await pg.fill('#coCt','test@example.org');await pg.click('#coGo');await pg.wait_for_timeout(500);R=rows()['Preorders'];ok(f'offer {x}: marked',len(R)==2 and dict(zip(*R))['variant']==x,R);ok(f'offer {x}: no errors',not pg.errs,pg.errs);await pg.context.close()
+    # the letter of the ad page survives a change of language
+    pg=await page(b,'en/?offer=b','390');await pg.goto(U+'de/');await pg.wait_for_timeout(1200);sent=[]
+    await pg.context.route('https://script.google.com/**',lambda r:(sent.append(r.request.post_data),r.abort())[1]);await pg.evaluate('openCheckout()');await pg.fill('#coCt','test@example.org');await pg.click('#coGo');await pg.wait_for_timeout(400);ok('offer letter survives a change of language',sent and 'variant=b' in sent[0],sent);await pg.context.close()
     # partner page
     call('reset');pg=await page(b,'ref/?lang=en','390');st_={'on':False}
     async def g(r):
@@ -232,7 +242,7 @@ async def others(b):
         c=call('gas',r.request.post_data.encode())
         if st_['on']=='lost':return await r.abort()
         await r.fulfill(status=c[0],headers={'access-control-allow-origin':'*'},content_type='application/json',body=c[1])
-    await pg.context.route('https://script.google.com/**',g);await pg.fill('#em','test@example.org');await pg.click('#f button');await pg.wait_for_timeout(300);ok('partner: failure shows no link',await pg.is_hidden('#mine') and await pg.inner_text('#err')!='')
+    await pg.context.route('https://script.google.com/**',g);await pg.fill('#em','test@example.org');await pg.click('#f button');await pg.wait_for_timeout(300);ok('partner: failure shows no link',await pg.is_hidden('#mine') and await pg.inner_text('#err')!='');ok('partner page: nothing from other sites',not [u for u in pg.ext if 'script.google' not in u],pg.ext)
     st_['on']='lost';await pg.click('#f button');await pg.wait_for_timeout(300);await pg.reload();await pg.wait_for_timeout(400);await pg.fill('#em','test@example.org');st_['on']=True;await pg.click('#f button');await pg.wait_for_timeout(400);R=rows()['Partners'];ok('partner: saved, link shown',await pg.is_visible('#mine') and len(R)==2 and dict(zip(*R))['code'] in await pg.inner_text('#url'),R);await pg.context.close()
     # the same page against the Cloudflare variant of the server
     call('reset');pg=await page(b,'en/','1440',js="window.IE_LEADS='/api/requests';")

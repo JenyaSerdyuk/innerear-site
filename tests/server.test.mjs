@@ -41,6 +41,8 @@ assert.equal(G.opened.locks,0);const flat=JSON.stringify(G.tabs);assert(!flat.in
  g.tabs.Preorders.slice(1).forEach(r=>r[0]=new Date(Date.now()-90000e3));assert.equal(f(R).repeat,undefined);assert.equal(g.rows('Preorders'),5);
  const m={type:'contact',lang:'en',email:'test@example.org',message:'hello  there'};f(m);assert.equal(f({...m,message:'hello there '}).repeat,true);f({...m,message:'second question'});assert.equal(g.rows('Messages'),2);
  const c={type:'partner',lang:'en',email:'test@example.org',code:'abcd123'};f(c);assert.equal(f(c).repeat,true);assert.equal(g.rows('Partners'),1);assert.equal(g.opened.locks,0)}
+// a flood stops at 60 a minute
+{const g=gas();let n=0;for(let i=0;i<70;i++)if(g.post(form({...R,contact:`t${i}@example.org`})).saved)n++;assert(n>=60&&n<70,'flood '+n);assert.equal(g.rows('Preorders'),n);assert.equal(g.opened.locks,0)}
 // IE-03: the money is counted on the server; sums from a browser are ignored
 assert.deepEqual(price('full',1,'card','en'),{currency:'$',total:139,now:139,rest:0});assert.deepEqual(price('dep',1,'card','en'),{currency:'$',total:229,now:69,rest:160});
 assert.deepEqual(price('dep',1,'card','ru'),{currency:'₽',total:21490,now:6450,rest:15040});

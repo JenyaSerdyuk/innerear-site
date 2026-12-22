@@ -86,6 +86,10 @@ function doPost(e) {
     var o = clean(p);
     if (!o) return answer({ saved: false, error: 422 });
     lock = LockService.getScriptLock(); lock.waitLock(15000);
+    /* a flood of requests: no more than 60 a minute for the whole site; a real visitor just sees "try again" */
+    var cache = CacheService.getScriptCache(), slot = 'm' + Math.floor(Date.now() / 60000), hits = Number(cache.get(slot) || 0) + 1;
+    cache.put(slot, String(hits), 120);
+    if (hits > 60) return answer({ saved: false, error: 429 });
     var tab = TABS[o.type], book = SpreadsheetApp.getActiveSpreadsheet(), sheet = book.getSheetByName(tab[0]);
     if (!sheet) { sheet = book.insertSheet(tab[0]); sheet.appendRow(tab[1]); }
     var row = tab[1].map(function (n) { return n === 'time' ? new Date() : n === 'id' ? id : cell(o[n] === undefined ? '' : o[n]); });
