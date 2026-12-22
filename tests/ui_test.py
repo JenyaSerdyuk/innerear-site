@@ -198,6 +198,13 @@ async def buy(b):
                 for gap in(0,60,200):
                     await pg.evaluate("document.querySelector('.co-x').click()");await pg.wait_for_timeout(gap) if gap else None;await press(x,y);await pg.wait_for_timeout(450);ok(n+k+f': opens again {gap} ms after closing',await isopen())
                 await pg.wait_for_timeout(500);await pg.keyboard.press('Escape');await pg.wait_for_timeout(600)
+                for gap in(0,40,120):   # a double press on the cross closes the window and stays on the site
+                    await press(x,y);await pg.wait_for_timeout(700);cx,cy=await pg.evaluate("()=>{const r=document.querySelector('.co-x').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}")
+                    if gap:await press(cx,cy);await pg.wait_for_timeout(gap);await press(cx,cy) if not await isopen() is False else None
+                    else:await pg.evaluate("()=>{const x=document.querySelector('.co-x');x.click();x.click()}")
+                    await pg.wait_for_timeout(700);ok(n+k+f': double press on the cross {gap} ms stays on the site','/en/' in pg.url,pg.url)
+                    if await isopen():await pg.keyboard.press('Escape')
+                    await pg.wait_for_timeout(400)
                 for gap in(60,130,300):
                     await press(x,y);await pg.wait_for_timeout(gap);await press(x,y);await pg.wait_for_timeout(500)
                     r=await pg.evaluate("[!document.getElementById('co').hidden,document.getElementById('coErr').textContent,...['[data-qs=\"1\"]','[data-cm=card]','[data-plan=full]'].map(q=>document.querySelector('#co '+q).getAttribute('aria-checked'))]");ok(n+k+f': double press {gap} ms changes nothing',r==[True,'','true','true','true'],r)
