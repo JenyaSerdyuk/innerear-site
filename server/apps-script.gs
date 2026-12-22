@@ -1,6 +1,7 @@
 // Variant 2 of the server: Google Apps Script bound to the Google Sheet (works with GitHub Pages).
 // Writes to its own tabs "Preorders", "Messages", "Partners"; existing tabs are not touched.
 // Answers {saved:true,id} only after the row is really in the sheet.
+// The same script serves Time Keeper (site=tk): tabs "TK Orders" and "TK Draw", see TK below.
 /* RULES-START */
 var MONEY = {
   usd: { sign: '$', full: 139, dep: 69, list: 229, step: 1 },
@@ -64,9 +65,68 @@ function twin(o) {
 }
 /* RULES-END */
 
+/* Time Keeper: the catalog and the checks are the same as in functions/api of the timekeeper-site repo (a test there compares them) */
+/* TK-START */
+var TK_CATALOG = {
+  Keychain: { price: 96, versions: { '': '' } },
+  Pendant: { price: 133, versions: { '': '' } },
+  Watch: { price: 345, versions: { watch: 'Calculator', watch2: 'Analog', watch3: 'Transparent' } },
+  Painting: { price: 477, versions: { '': '' } }
+};
+function tkStr(x, max, need) {
+  if (x === undefined || x === null || x === '') return need ? null : '';
+  if (typeof x !== 'string') return null;
+  var t = x.trim().replace(/\s+/g, ' ');
+  return (need && !t) || t.length > max ? null : t;
+}
+function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+/* Returns a flat row, or null when anything is wrong. Prices come from the catalog, never from the browser. */
+function tkClean(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p) || p.website) return null;
+  var email = tkStr(p.email, 254, true), lang = tkStr(p.lang, 8, false);
+  if (!email || !isMail(email) || lang === null) return null;
+  email = email.toLowerCase();
+  if (p.type === 'reservation') {
+    var format = tkStr(p.format, 200, false), start = p.start === undefined || p.start === null ? '' : p.start;
+    if (format === null || (start !== '' && !(Number.isSafeInteger(start) && start > 946684800000 && start < 4102444800000))) return null;
+    return { type: 'tk_draw', email: email, format: format, start: start === '' ? '' : new Date(start).toISOString(), lang: lang };
+  }
+  var o = p.order, seen = {}, lines = [], units = 0, total = 0;
+  if (p.type !== 'order' || !o || typeof o !== 'object' || Array.isArray(o)) return null;
+  var name = tkStr(o.name, 120, true), comment = tkStr(o.comment, 500, false), country = tkStr(o.country, 500, false), chat = tkStr(o.chat, 500, false);
+  if (!name || comment === null || country === null || chat === null) return null;
+  if (o.gift !== undefined && o.gift !== null && typeof o.gift !== 'boolean') return null;
+  if (!Array.isArray(o.items) || !o.items.length || o.items.length > 6) return null;
+  for (var i = 0; i < o.items.length; i++) {
+    var l = o.items[i];
+    if (!l || typeof l !== 'object' || typeof l.product !== 'string' || !own(TK_CATALOG, l.product)) return null;
+    var item = TK_CATALOG[l.product], v = l.version === undefined || l.version === null ? '' : l.version;
+    if (typeof v !== 'string' || !own(item.versions, v) || !Number.isSafeInteger(l.qty) || l.qty < 1 || l.qty > 10) return null;
+    if (own(seen, l.product + '|' + v)) return null;
+    seen[l.product + '|' + v] = 1; units += l.qty; total += item.price * l.qty;
+    lines.push(l.product + (item.versions[v] ? ' ' + item.versions[v] : '') + ' × ' + l.qty);
+  }
+  if (units > 60) return null;
+  return { type: 'tk_order', email: email, name: name, items: lines.join(', '), units: units, currency: '$', total: total, gift: o.gift ? 'yes' : 'no', country: country, chat: chat, comment: comment, lang: lang };
+}
+/* TK-END */
+
+var NOTIFY = 'whytfnotinc@gmail.com';
+var TITLES = { reservation: 'Inner Ear: новый предзаказ', contact: 'Inner Ear: новое сообщение с сайта', partner: 'Inner Ear: новый партнёр', tk_order: 'Time Keeper: новый заказ', tk_draw: 'Time Keeper: запись на розыгрыш' };
+/* a letter to the studio; the row is already saved, so a letter that fails changes nothing for the visitor */
+function notify(o, id) {
+  try {
+    var body = Object.keys(o).filter(function (k) { return k !== 'type' && o[k] !== ''; }).map(function (k) { return k + ': ' + o[k]; }).join('\n') + '\nid: ' + id;
+    var mail = isMail(o.email) ? o.email : isMail(o.contact) ? o.contact : '';
+    MailApp.sendEmail(NOTIFY, TITLES[o.type], body, mail ? { replyTo: mail } : {});
+  } catch (x) {}
+}
+
 var TABS = {
   reservation: ['Preorders', ['time', 'id', 'contact', 'qty', 'plan', 'pay', 'currency', 'total', 'now', 'rest', 'lang', 'variant', 'ref', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']],
   contact: ['Messages', ['time', 'id', 'email', 'whatsapp', 'message', 'lang', 'ref', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']],
+  tk_order: ['TK Orders', ['time', 'id', 'email', 'name', 'items', 'units', 'currency', 'total', 'gift', 'country', 'chat', 'comment', 'lang']],
+  tk_draw: ['TK Draw', ['time', 'id', 'email', 'format', 'start', 'lang']],
   partner: ['Partners', ['time', 'id', 'email', 'code', 'lang', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']]
 };
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -75,15 +135,18 @@ function answer(o) { return ContentService.createTextOutput(JSON.stringify(o)).s
 /* a text starting with = + - @ would become a formula in the sheet; a phone number would lose its zero; the apostrophe keeps both a text */
 function cell(v) { return typeof v === 'string' && /^[=+\-@\t\r\d]/.test(v) ? "'" + v : v; }
 
+function receipt(o, id) { return o.type === 'tk_order' ? { saved: true, id: id, total: o.total } : { saved: true, id: id }; }
+
 function doPost(e) {
-  var lock = null;
+  var lock = null, news = null;
   try {
     var p = {}, q = (e && e.parameter) || {}, k;
     for (k in q) p[k] = q[k];
     var id = p.id || ''; delete p.id;
     if (!UUID.test(id)) return answer({ saved: false, error: 400 });
     if (((e.postData && e.postData.contents) || '').length > 32768) return answer({ saved: false, error: 413 });
-    var o = clean(p);
+    var tk = p.site === 'tk', o = null;
+    if (tk) { try { o = tkClean(JSON.parse(p.body)); } catch (bad) { o = null; } } else o = clean(p);
     if (!o) return answer({ saved: false, error: 422 });
     lock = LockService.getScriptLock(); lock.waitLock(15000);
     /* a flood of requests: no more than 60 a minute for the whole site; a real visitor just sees "try again" */
@@ -98,20 +161,21 @@ function doPost(e) {
       /* the same request again: one row stays; another text under the same number is refused */
       var old = sheet.getRange(found.getRow(), 3, 1, row.length - 2).getValues()[0], bare = function (v) { return String(v).replace(/^'/, ''); };
       var same = row.slice(2).every(function (v, i) { return bare(v) === bare(old[i]); });
-      return answer(same ? { saved: true, id: id } : { saved: false, error: 409 });
+      return answer(same ? receipt(o, id) : { saved: false, error: 409 });
     }
     /* another number, but the same request is already in the sheet today: no second row */
     var last = sheet.getLastRow(), from = Math.max(2, last - 1999), key = twin(o), day = Date.now() - 864e5;
     var rows = last < 2 ? [] : sheet.getRange(from, 1, last - from + 1, row.length).getValues();
-    for (var i = rows.length - 1; i >= 0; i--) {
+    /* a Time Keeper cart may be ordered twice on purpose, there only the number counts */
+    for (var i = tk ? -1 : rows.length - 1; i >= 0; i--) {
       if (new Date(rows[i][0]).getTime() < day) continue;
       var was = { type: o.type };
       tab[1].forEach(function (n, j) { was[n] = typeof rows[i][j] === 'string' ? rows[i][j].replace(/^'/, '') : rows[i][j]; });
       if (twin(was) === key) return answer({ saved: true, id: id, repeat: true });
     }
-    sheet.appendRow(row); SpreadsheetApp.flush();
-    return answer({ saved: true, id: id });
+    sheet.appendRow(row); SpreadsheetApp.flush(); news = o;
+    return answer(receipt(o, id));
   } catch (err) {
     return answer({ saved: false, error: 503 });
-  } finally { if (lock) try { lock.releaseLock(); } catch (x) {} }
+  } finally { if (lock) try { lock.releaseLock(); } catch (x) {} if (news) notify(news, id); }
 }

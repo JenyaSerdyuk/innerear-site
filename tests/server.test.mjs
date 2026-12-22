@@ -43,6 +43,16 @@ assert.equal(G.opened.locks,0);const flat=JSON.stringify(G.tabs);assert(!flat.in
  const c={type:'partner',lang:'en',email:'test@example.org',code:'abcd123'};f(c);assert.equal(f(c).repeat,true);assert.equal(g.rows('Partners'),1);assert.equal(g.opened.locks,0)}
 // a flood stops at 60 a minute
 {const g=gas();let n=0;for(let i=0;i<70;i++)if(g.post(form({...R,contact:`t${i}@example.org`})).saved)n++;assert(n>=60&&n<70,'flood '+n);assert.equal(g.rows('Preorders'),n);assert.equal(g.opened.locks,0)}
+// Time Keeper goes to its own tabs of the same sheet; Inner Ear tabs stay untouched; a letter is sent once per new row and its failure changes nothing
+{const g=gas(),tk=(b,id=uuid(),x={})=>g.post(new URLSearchParams({site:'tk',body:typeof b==='string'?b:JSON.stringify(b),id,...x}).toString()),O={type:'order',email:'Test@Example.org',lang:'en',order:{name:'Test',items:[{product:'Watch',version:'watch2',qty:2},{product:'Keychain',version:'',qty:1}],gift:true,comment:'=1+1',country:'US',chat:''}},S={type:'reservation',email:'test@example.org',format:'Painting',start:1790000000000,lang:'de'},o=(x)=>({...O,order:{...O.order,...x}});
+ for(const b of [null,[],'{','x',{...O,email:'no'},{...O,type:'x'},{...O,website:'s'},o({name:' '}),o({items:[]}),o({items:[{product:'constructor',qty:1}]}),o({items:[{product:'Watch',version:'',qty:1}]}),o({items:[{product:'Keychain',qty:0}]}),o({items:[{product:'Keychain',qty:11}]}),o({items:[{product:'Keychain',qty:'1'}]}),o({items:[{product:'Keychain',qty:1},{product:'Keychain',version:'',qty:1}]}),o({gift:'yes'}),o({comment:'x'.repeat(501)}),{...S,start:5},{...S,format:{}}])await is('tk refuses '+JSON.stringify(b),tk(b),422);
+ assert.equal(Object.keys(g.tabs).length,0);assert.equal(g.opened.mails.length,0);
+ const i=uuid(),a=await is('tk order',tk(O,i),200);assert.deepEqual([a.saved,a.id,a.total],[true,i,786]);const again=await is('tk again',tk(O,i),200);assert.deepEqual([again.saved,again.total],[true,786]);await is('tk other body',tk(o({name:'Other'}),i),409);assert.equal(g.rows('TK Orders'),1);
+ assert.equal((await is('tk second order on purpose',tk(O),200)).saved,true);assert.equal(g.rows('TK Orders'),2);
+ const d=uuid();await is('tk draw',tk(S,d),200);await is('tk draw again',tk(S,d),200);assert.equal(g.rows('TK Draw'),1);
+ g.post(form(R));assert.equal(g.rows('Preorders'),1);assert.deepEqual(Object.keys(g.tabs).sort(),['Preorders','TK Draw','TK Orders']);
+ assert.deepEqual(g.opened.mails.map(m=>m[1].split(':')[0]),['Time Keeper','Time Keeper','Time Keeper','Inner Ear']);assert(!JSON.stringify(g.tabs).includes('#FORMULA'));
+ g.opened.mailDown=1;assert.equal(tk(O).saved,true);assert.equal(g.rows('TK Orders'),3);assert.equal(g.opened.locks,0)}
 // IE-03: the money is counted on the server; sums from a browser are ignored
 assert.deepEqual(price('full',1,'card','en'),{currency:'$',total:139,now:139,rest:0});assert.deepEqual(price('dep',1,'card','en'),{currency:'$',total:229,now:69,rest:160});
 assert.deepEqual(price('dep',1,'card','ru'),{currency:'₽',total:21490,now:6450,rest:15040});
