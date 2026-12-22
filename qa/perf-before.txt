@@ -1,0 +1,28 @@
+phone idle closed      cpu 99% script 4% style+layout 58% | median 34ms p95 57ms worst 72ms >50ms:6  rAF/s 86
+phone opening          cpu 95% script 5% style+layout 53% | median 32ms p95 49ms worst 94ms >50ms:3  rAF/s 91
+phone scene playing    cpu 99% script 5% style+layout 62% | median 31ms p95 44ms worst 139ms >50ms:3  rAF/s 90
+phone scroll down      cpu 59% script 5% style+layout 16% | median 23ms p95 46ms worst 100ms >50ms:15  rAF/s 116
+phone idle mid page    cpu 75% script 6% style+layout 9% | median 17ms p95 19ms worst 46ms >50ms:0  rAF/s 179
+phone scroll up        cpu 68% script 5% style+layout 19% | median 20ms p95 49ms worst 84ms >50ms:20  rAF/s 123
+phone idle end         cpu 70% script 6% style+layout 10% | median 17ms p95 20ms worst 38ms >50ms:0  rAF/s 194
+desk  idle closed      cpu 55% script 2% style+layout 26% | median 19ms p95 28ms worst 34ms >50ms:0  rAF/s 156
+desk  opening          cpu 52% script 2% style+layout 21% | median 21ms p95 31ms worst 61ms >50ms:1  rAF/s 144
+desk  scene playing    cpu 49% script 2% style+layout 20% | median 17ms p95 28ms worst 36ms >50ms:0  rAF/s 170
+desk  scroll down      cpu 44% script 3% style+layout 12% | median 17ms p95 27ms worst 40ms >50ms:0  rAF/s 169
+desk  idle mid page    cpu 17% script 2% style+layout 3% | median 17ms p95 18ms worst 20ms >50ms:0  rAF/s 181
+desk  scroll up        cpu 43% script 2% style+layout 15% | median 17ms p95 25ms worst 38ms >50ms:0  rAF/s 170
+desk  idle end         cpu 48% script 1% style+layout 18% | median 18ms p95 26ms worst 37ms >50ms:0  rAF/s 169
+phone idle closed      cpu 99% script 4% style+layout 57% | median 32ms p95 54ms worst 102ms >50ms:4  rAF/s 90
+phone opening          cpu 97% script 6% style+layout 56% | median 42ms p95 69ms worst 89ms >50ms:12  rAF/s 69
+phone scene playing    cpu 99% script 4% style+layout 59% | median 33ms p95 44ms worst 63ms >50ms:2  rAF/s 90
+phone scroll down      cpu 57% script 4% style+layout 14% | median 24ms p95 44ms worst 74ms >50ms:9  rAF/s 118
+phone idle mid page    cpu 82% script 6% style+layout 10% | median 17ms p95 23ms worst 51ms >50ms:1  rAF/s 177
+phone scroll up        cpu 64% script 4% style+layout 17% | median 20ms p95 47ms worst 62ms >50ms:14  rAF/s 127
+phone idle end         cpu 77% script 6% style+layout 9% | median 17ms p95 21ms worst 30ms >50ms:0  rAF/s 195
+desk  idle closed      cpu 47% script 1% style+layout 21% | median 19ms p95 26ms worst 36ms >50ms:0  rAF/s 158
+desk  opening          cpu 48% script 2% style+layout 18% | median 20ms p95 32ms worst 42ms >50ms:0  rAF/s 148
+desk  scene playing    cpu 44% script 1% style+layout 18% | median 17ms p95 24ms worst 39ms >50ms:0  rAF/s 175
+desk  scroll down      cpu 39% script 3% style+layout 9% | median 17ms p95 22ms worst 30ms >50ms:0  rAF/s 178
+desk  idle mid page    cpu 14% script 1% style+layout 2% | median 17ms p95 17ms worst 23ms >50ms:0  rAF/s 181
+desk  scroll up        cpu 45% script 2% style+layout 15% | median 17ms p95 26ms worst 42ms >50ms:0  rAF/s 169
+desk  idle end         cpu 48% script 1% style+layout 18% | median 18ms p95 27ms worst 37ms >50ms:0  rAF/s 169

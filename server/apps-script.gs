@@ -1,0 +1,97 @@
+// Variant 2 of the server: Google Apps Script bound to the Google Sheet (works with GitHub Pages).
+// Writes to its own tabs "Preorders", "Messages", "Partners"; existing tabs are not touched.
+// Answers {saved:true,id} only after the row is really in the sheet.
+/* RULES-START */
+var MONEY = {
+  usd: { sign: '$', full: 139, dep: 69, list: 229, step: 1 },
+  rub: { sign: '₽', full: 12990, dep: 6450, list: 21490, step: 10 }
+};
+var LANGS = ['en', 'ru', 'de', 'es', 'fr', 'it', 'pt', 'zh', 'ja', 'ko', 'hi', 'ar'];
+var OPTIONAL = { ref: 16, page: 120, utm_source: 120, utm_medium: 120, utm_campaign: 120, utm_content: 120, utm_term: 120 };
+
+function isMail(x) { return typeof x === 'string' && x.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); }
+function isPhone(x) { return typeof x === 'string' && x.length <= 40 && /^\+?[\d\s()\-.]+$/.test(x) && /^\d{7,15}$/.test(x.replace(/\D/g, '')); }
+function isText(x, max) { return typeof x === 'string' && x.trim().length > 0 && x.length <= max; }
+
+/* The money is counted here, from the plan, the quantity, the way to pay and the language. Sums sent by a browser are never read. */
+function price(plan, qty, pay, lang) {
+  var m = lang === 'ru' ? MONEY.rub : MONEY.usd;
+  var round = function (n) { return Math.round(n / m.step) * m.step; };
+  var sum = function (unit) { return round(round(pay === 'crypto' ? unit * 0.92 : unit) * qty * [1, 0.9, 0.8][qty - 1]); };
+  var now = sum(m[plan]), total = plan === 'dep' ? sum(m.list) : now;
+  return { currency: m.sign, total: total, now: now, rest: total - now };
+}
+
+/* Returns a clean request, or null when anything in it is wrong. */
+function clean(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p) || p.website) return null;
+  if (LANGS.indexOf(p.lang) < 0) return null;
+  var o = { type: p.type, lang: p.lang }, k;
+  for (k in OPTIONAL) {
+    if (p[k] === undefined || p[k] === '') continue;
+    if (typeof p[k] !== 'string' || p[k].length > OPTIONAL[k]) return null;
+    o[k] = p[k];
+  }
+  if (p.type === 'reservation') {
+    var qty = typeof p.qty === 'string' && /^[1-3]$/.test(p.qty) ? Number(p.qty) : p.qty;
+    if (!(isMail(p.contact) || isPhone(p.contact)) || [1, 2, 3].indexOf(qty) < 0) return null;
+    if (['full', 'dep'].indexOf(p.plan) < 0 || ['card', 'crypto'].indexOf(p.pay) < 0) return null;
+    if (p.variant !== undefined && ['a', 'b'].indexOf(p.variant) < 0) return null;
+    o.contact = p.contact.trim(); o.plan = p.plan; o.qty = qty; o.pay = p.pay; o.variant = p.variant || 'main';
+    var m = price(p.plan, qty, p.pay, p.lang);
+    o.currency = m.currency; o.total = m.total; o.now = m.now; o.rest = m.rest;
+    return o;
+  }
+  if (p.type === 'contact') {
+    if (!isMail(p.email) || !isText(p.message, 4000)) return null;
+    if (p.whatsapp !== undefined && p.whatsapp !== '' && !isText(p.whatsapp, 60)) return null;
+    o.email = p.email.trim(); o.whatsapp = (p.whatsapp || '').trim(); o.message = p.message.trim();
+    return o;
+  }
+  if (p.type === 'partner') {
+    if (!isMail(p.email) || typeof p.code !== 'string' || !/^[a-z0-9]{4,16}$/.test(p.code)) return null;
+    o.email = p.email.trim(); o.code = p.code;
+    return o;
+  }
+  return null; /* a cart ("order") does not exist on this site: one product, 1 to 3 pieces */
+}
+/* RULES-END */
+
+var TABS = {
+  reservation: ['Preorders', ['time', 'id', 'contact', 'qty', 'plan', 'pay', 'currency', 'total', 'now', 'rest', 'lang', 'variant', 'ref', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']],
+  contact: ['Messages', ['time', 'id', 'email', 'whatsapp', 'message', 'lang', 'ref', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']],
+  partner: ['Partners', ['time', 'id', 'email', 'code', 'lang', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']]
+};
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function answer(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+/* a text starting with = + - @ would become a formula in the sheet; a phone number would lose its zero; the apostrophe keeps both a text */
+function cell(v) { return typeof v === 'string' && /^[=+\-@\t\r\d]/.test(v) ? "'" + v : v; }
+
+function doPost(e) {
+  var lock = null;
+  try {
+    var p = {}, q = (e && e.parameter) || {}, k;
+    for (k in q) p[k] = q[k];
+    var id = p.id || ''; delete p.id;
+    if (!UUID.test(id)) return answer({ saved: false, error: 400 });
+    if (((e.postData && e.postData.contents) || '').length > 32768) return answer({ saved: false, error: 413 });
+    var o = clean(p);
+    if (!o) return answer({ saved: false, error: 422 });
+    lock = LockService.getScriptLock(); lock.waitLock(15000);
+    var tab = TABS[o.type], book = SpreadsheetApp.getActiveSpreadsheet(), sheet = book.getSheetByName(tab[0]);
+    if (!sheet) { sheet = book.insertSheet(tab[0]); sheet.appendRow(tab[1]); }
+    var row = tab[1].map(function (n) { return n === 'time' ? new Date() : n === 'id' ? id : cell(o[n] === undefined ? '' : o[n]); });
+    var found = sheet.getRange('B:B').createTextFinder(id).matchEntireCell(true).findNext();
+    if (found) {
+      /* the same request again: one row stays; another text under the same number is refused */
+      var old = sheet.getRange(found.getRow(), 3, 1, row.length - 2).getValues()[0], bare = function (v) { return String(v).replace(/^'/, ''); };
+      var same = row.slice(2).every(function (v, i) { return bare(v) === bare(old[i]); });
+      return answer(same ? { saved: true, id: id } : { saved: false, error: 409 });
+    }
+    sheet.appendRow(row); SpreadsheetApp.flush();
+    return answer({ saved: true, id: id });
+  } catch (err) {
+    return answer({ saved: false, error: 503 });
+  } finally { if (lock) try { lock.releaseLock(); } catch (x) {} }
+}

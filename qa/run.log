@@ -1,0 +1,17 @@
+null 422
+{"product":"","qty":1} 422
+{"product":"fake","qty":999999} 422
+rows 0
+PASS server 69 cases
+PASS 306 of 306 rest checkout others
+[phone-side]  first movement to real scrolling, ms 1979
+[320]  first movement to real scrolling, ms 1940
+[390]  first movement to real scrolling, ms 1927
+[768]  first movement to real scrolling, ms 1949
+[land]  first movement to real scrolling, ms 1952
+[1366]  first movement to real scrolling, ms 1598
+[1440]  first movement to real scrolling, ms 1525
+[1920]  first movement to real scrolling, ms 1509
+PASS 462 of 462 scroll
+PASS 360 of 360 langs
+ALL PASS
