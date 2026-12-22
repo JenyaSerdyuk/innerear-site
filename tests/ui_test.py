@@ -259,7 +259,7 @@ async def langs(b,l):
                 await pg.evaluate('()=>{for(let k=0;k<5;k++)__hit(k)}');await pg.wait_for_timeout(60);cut|=set(await pg.evaluate("()=>[...document.querySelectorAll('#intro .fc-a')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width>e.getBoundingClientRect().width+.3}).map(e=>e.textContent)"))
             ok(n+'every phrase fits its block',not cut,cut)
             pairs=await pg.evaluate("()=>[0,1,2,3,4].map(k=>[document.querySelector('#mcd'+k+' .fc-n').textContent,document.querySelector('#mgd'+k+' .fc-n').textContent])")
-            ok(n+'a pair has the same kind of number',all('%' not in x+y and ('.' in x)==('.' in y) for x,y in pairs),pairs)
+            ok(n+'a pair has the same kind of number',all(('%' in x)==('%' in y) and ('.' in x)==('.' in y) for x,y in pairs) and int(pairs[0][0][:-1])+int(pairs[0][1][:-1])==100,pairs)
         await pg.wait_for_timeout(1300);r=await pg.evaluate("()=>[...document.querySelectorAll('#intro .phrase,#intro .fcard,#intro .fch,#intro .plate')].filter(e=>e.getBoundingClientRect().width).map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.bottom>innerHeight+1||r.top<0||r.left<-1||r.right>innerWidth+1).map(([e])=>(e.className.baseVal||e.className)+e.textContent.trim().slice(0,20))");ok(n+'first scene fits the screen',not r,r)
         bad=[]
         # every button on the page, twice; the window and the text must stay whole
