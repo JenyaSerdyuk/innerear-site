@@ -87,6 +87,15 @@ async def scroll(b,size):
     if pg.mob:
         await move(pg,1);await pg.wait_for_timeout(1500);await move(pg,1,3);await pg.set_viewport_size({'width':pg.h,'height':pg.w});await pg.wait_for_timeout(900);s=await st(pg);ok(n+'turned: no sideways scroll',s['ov']<=0 and not s['lock'],s)
     ok(n+'no page errors',not pg.errs,pg.errs[:3]);ok(n+'nothing loaded from other sites',not pg.ext,pg.ext[:3]);await pg.context.close()
+async def recorder(b):
+    # the seconds on the recorder and, on phones, the red dot that enters a different block every time
+    for size in SZ:
+        pg=await page(b,'en/',size,js="window.__L=[];");n=f'[{size}] ';await pg.evaluate("()=>{const h=__hit;window.__hit=k=>{__L.push(k);h(k)}}");await move(pg,1);await pg.wait_for_timeout(1300)
+        T=lambda:pg.evaluate("(document.querySelector('.itime').textContent).split(':').reduce((a,x)=>a*60+ +x,0)")
+        a=await T();ok(n+'clock starts at 4:19',a==259,a);await pg.wait_for_timeout(9000);z=await T();ok(n+'clock goes on',266<=z<=270,z)
+        r=await pg.evaluate("()=>{const a=document.querySelector('.itime').getBoundingClientRect(),b=document.querySelector('#flowsvg .plate').getBoundingClientRect();return[(a.left-b.left)/b.width-.349,(a.top-b.top)/b.height-.038]}");ok(n+'clock sits on its place',max(map(abs,r))<.01,r)
+        if pg.w<=820:L=await pg.evaluate('__L');ok(n+'the dot enters different blocks',len(L)>=2 and all(x!=y for x,y in zip(L,L[1:])),L)
+        await pg.evaluate('scrollTo(0,2500)');await pg.wait_for_timeout(600);a=await T();await pg.wait_for_timeout(1500);ok(n+'clock waits off screen',await T()==a);ok(n+'no errors (recorder)',not pg.errs,pg.errs);await pg.context.close()
 async def rest(b):
     # nothing runs while the page rests; reduced motion works
     for size in('390','1440'):
@@ -179,6 +188,11 @@ async def langs(b,l):
         pg=await page(b,l+'/',size);n=f'[{l} {size}] ';await move(pg,1);await pg.wait_for_timeout(1700)
         T=await pg.evaluate("document.body.innerText");ok(n+'no draft words',not any(w in T for w in('Prototype','prototype','On the live site','undefined','NaN','[object')))
         ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight&&![...document.querySelectorAll('.soc')].some(e=>e.offsetHeight)"))
+        if pg.w<=820:
+            cut=set()
+            for _ in range(10):
+                await pg.evaluate('()=>{for(let k=0;k<5;k++)__hit(k)}');await pg.wait_for_timeout(60);cut|=set(await pg.evaluate("()=>[...document.querySelectorAll('#intro .fc-a')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width>e.getBoundingClientRect().width+.3}).map(e=>e.textContent)"))
+            ok(n+'every phrase fits its block',not cut,cut)
         await pg.wait_for_timeout(1300);r=await pg.evaluate("()=>[...document.querySelectorAll('#intro .phrase,#intro .fcard,#intro .fch,#intro .plate')].filter(e=>e.getBoundingClientRect().width).map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.bottom>innerHeight+1||r.top<0||r.left<-1||r.right>innerWidth+1).map(([e])=>(e.className.baseVal||e.className)+e.textContent.trim().slice(0,20))");ok(n+'first scene fits the screen',not r,r)
         bad=[]
         # every button on the page, twice; the window and the text must stay whole
@@ -198,7 +212,7 @@ async def main():
         b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
         jobs=[]
         if 'scroll' in want:jobs+=[lambda s=s:scroll(b,s) for s in SZ]
-        if 'rest' in want:jobs+=[lambda:rest(b)]
+        if 'rest' in want:jobs+=[lambda:rest(b),lambda:recorder(b)]
         for j in jobs:
             try:await j()
             except Exception as e:ok('crash',False,repr(e)[:400])
