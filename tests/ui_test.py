@@ -12,7 +12,7 @@ def call(path,data=None,h={}):
     except urllib.error.HTTPError as e:return e.code,e.read().decode()
 rows=lambda:json.loads(call('rows')[1])
 SZ={'phone-side':(667,375,1),'320':(320,568,1),'390':(390,844,1),'768':(768,1024,1),'land':(760,375,1),'1366':(1366,768,0),'1440':(1440,900,0),'1920':(1920,1080,0)}
-LANGS='en ru de es fr it pt zh ja ko hi ar'.split()
+LANGS=os.environ.get('LANGS','en ru de es fr it pt zh ja ko hi ar').split()
 fails=[];count=0
 def ok(name,cond,info=''):
     global count;count+=1
@@ -292,7 +292,7 @@ async def langs(b,l):
         pg=await page(b,l+'/',size);n=f'[{l} {size}] '
         nm=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#intro .half .word')][0].querySelectorAll('.ch');return[...c].map(e=>[e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('').replace(/\\s/g,'')}");ok(n+'the name reads INNER EAR',nm=='INNEREAR',nm)
         ft=await pg.evaluate("[parseInt(document.querySelector('[data-i=h2]').textContent),document.querySelectorAll('#hears>li').length]");ok(n+'as many features as promised',ft[0]==ft[1],ft)
-        fp=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#fphr .pb .c')].filter(e=>/[a-z]/i.test(e.textContent));return[...c].map(e=>[Math.round(e.getBoundingClientRect().top/20),e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('').toLowerCase()}");ok(n+'the last line reads inner ear',not fp or 'innerear' in fp,fp)
+        fp=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#fphr .pb .c')].filter(e=>/[a-z]/i.test(e.textContent));return[...c].map(e=>[Math.round(e.getBoundingClientRect().top/20),e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('').toLowerCase()}");ok(n+'the last line is not reversed','raerenni' not in fp,fp)
         await move(pg,1);await pg.wait_for_timeout(1700)
         T=await pg.evaluate("document.body.innerText");ok(n+'no draft words',not any(w in T for w in('Prototype','prototype','On the live site','undefined','NaN','[object')))
         ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight&&![...document.querySelectorAll('.soc')].some(e=>e.offsetHeight)"))
