@@ -11,5 +11,5 @@ python3 tests/ui_test.py checkout others
 python3 tests/ui_test.py scroll
 python3 tests/ui_test.py langs
 if command -v WebKitWebDriver >/dev/null && command -v xvfb-run >/dev/null; then xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/webkit_test.py; else echo "SKIPPED webkit: apt install webkit2gtk-driver xvfb, pip install selenium"; fi
-echo "ALL PASS"
 python3 tests/analytics_test.py
+echo "ALL PASS"
