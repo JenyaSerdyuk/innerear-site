@@ -11,7 +11,7 @@ def call(path,data=None,h={}):
         with urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{NP}/{path}',data=data,headers=h)) as r:return r.status,r.read().decode()
     except urllib.error.HTTPError as e:return e.code,e.read().decode()
 rows=lambda:json.loads(call('rows')[1])
-SZ={'phone-side':(667,375,1),'320':(320,568,1),'390':(390,844,1),'768':(768,1024,1),'land':(760,375,1),'1366':(1366,768,0),'1440':(1440,900,0),'1920':(1920,1080,0)}
+SZ={'phone-side':(667,375,1),'320':(320,568,1),'390':(390,844,1),'768':(768,1024,1),'land':(760,375,1),'360':(360,740,1),'430':(430,932,1),'1366':(1366,768,0),'1440':(1440,900,0),'1920':(1920,1080,0)}
 LANGS=os.environ.get('LANGS','en ru de es fr it pt zh ja ko hi ar').split()
 fails=[];count=0
 def ok(name,cond,info=''):
@@ -290,7 +290,7 @@ async def others(b):
     async def api(r):c=call('api',r.request.post_data.encode(),{'content-type':r.request.headers.get('content-type',''),'idempotency-key':r.request.headers.get('idempotency-key','')});await r.fulfill(status=c[0],content_type='application/json',body=c[1])
     await pg.route('**/api/requests',api);await pg.evaluate('openCheckout()');await pg.fill('#coCt','+1 555 000 1234');await pg.click('#coGo');await pg.wait_for_timeout(500);R=rows()['d1'];ok('requests.js: saved from the page',await pg.is_visible('#coDone') and len(R)==1 and json.loads(R[0]['payload'])['now']==139,R);await pg.context.close()
 async def langs(b,l):
-    for size in('320','390','phone-side','768','1366'):
+    for size in('320','360','390','430','phone-side','768','1366','1440'):
         pg=await page(b,l+'/',size);n=f'[{l} {size}] '
         nm=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#intro .half .word')][0].querySelectorAll('.ch');return[...c].map(e=>[e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('').replace(/\\s/g,'')}");ok(n+'the name reads INNER EAR',nm=='INNEREAR',nm)
         wd=await pg.evaluate("()=>{const b=q=>document.querySelector(q).getBoundingClientRect(),m=b('#mail'),c=b('#copy'),s=b('.soc>div');return Math.abs(m.top-c.top)<m.height?[Math.min(m.left,c.left)-s.left,Math.max(m.right,c.right)-s.right].map(Math.abs):[0,0]}");ok(n+'links are as wide as the email line',max(wd)<=1.5,wd)
@@ -317,7 +317,7 @@ async def langs(b,l):
                 await pg.wait_for_timeout(25)
         ok(n+f'{N} buttons',N>8 and not bad,bad[:4])
         await pg.evaluate('openCheckout()');await pg.wait_for_timeout(250);await pg.evaluate("document.querySelector('#co [data-plan=dep]').click()")
-        r=await pg.evaluate("()=>{const c=document.querySelector('.co-card'),cr=c.getBoundingClientRect();return[c.scrollWidth-c.clientWidth,[...c.querySelectorAll('button:not(.why),.co-sum span,b')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>cr.right+1||e.getBoundingClientRect().left<cr.left-1)).map(e=>e.className+' '+e.textContent.trim().slice(0,25))]}");ok(n+'checkout fits',r[0]<=1 and not r[1],r)
+        r=await pg.evaluate("()=>{const c=document.querySelector('.co-card'),cr=c.getBoundingClientRect();return[c.scrollWidth-c.clientWidth,[...c.querySelectorAll('button:not(.why),.co-sum span,b')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>cr.right+1||e.getBoundingClientRect().left<cr.left-1)).map(e=>e.className+' '+e.textContent.trim().slice(0,25))]}");ok(n+'delivery time under the button',await pg.evaluate("/\\d/.test(document.querySelector('.co-proto br').nextSibling.data)&&!/__/.test(document.body.innerText)"));ok(n+'checkout fits',r[0]<=1 and not r[1],r)
         ok(n+'no page errors',not pg.errs and not pg.ext,(pg.errs+pg.ext)[:3]);await pg.context.close()
 async def main():
     want=sys.argv[1:] or ['scroll','rest','buy','checkout','others','langs']

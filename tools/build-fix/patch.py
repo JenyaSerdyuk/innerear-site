@@ -183,3 +183,11 @@ F={'en':('Size about 45 × 25 × 9 mm, weight about 15 g','Fits the back of most
 for l,(a,b,c,d) in F.items():
     s=open(O+l+'/index.html').read();s=one(one(s,a,b),c,d);open(O+l+'/index.html','w').write(s)
 print('device ok')
+
+# no choice of payment any more, so the answer about several devices does not mention it; the delivery time stands right under the order button
+SH={'en':'Ships about 2 months after Batch 001 is fully funded','ru':'Отправим примерно через 2 месяца после полного сбора партии 001','de':'Versand etwa 2 Monate, nachdem Batch 001 vollständig finanziert ist','es':'Se envía unos 2 meses después de que el lote 001 esté totalmente financiado','fr':'Expédition environ 2 mois après le financement complet du lot 001','it':'Spedizione circa 2 mesi dopo che il lotto 001 sarà interamente finanziato','pt':'Envio cerca de 2 meses depois que o lote 001 for totalmente financiado','zh':'第001批全部筹满后约 2 个月发货','ja':'バッチ001の資金が集まってから約2か月後に発送します','ko':'배치 001 펀딩이 모두 완료된 후 약 2개월 뒤에 발송합니다','hi':'बैच 001 की पूरी फ़ंडिंग के लगभग 2 महीने बाद भेजा जाएगा','ar':'يُشحن بعد نحو شهرين من اكتمال تمويل الدفعة 001'}
+for p in ['index.html']+[f'{l}/index.html' for l in SH]:
+    l='en' if p=='index.html' else p[:2];s=open(O+p).read()
+    s,n=re.subn(r'(<p>[^<]*−20 ?%)[.。।][^<]*(</p></details>)',r'\1\2',s);assert n==1,(p,n)
+    s=one(s,'__SHIP__',SH[l]);open(O+p,'w').write(s)
+print('delivery line ok')

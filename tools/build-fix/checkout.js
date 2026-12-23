@@ -12,7 +12,7 @@
    <form class="co-step" id="coF1" novalidate>
     <div class="co-g co-ct"><label class="co-f w"><span>${K.ct}</span><input id="coCt" name="contact" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" required aria-describedby="coErr"><em id="coErr" role="alert"></em></label></div>
     <div class="co-act"><p class="co-sum" id="coSum" hidden></p><button class="btn" type="submit" id="coGo"></button></div>
-    <p class="co-proto">${K.note}</p></form>
+    <p class="co-proto">${K.note}<br>__SHIP__</p></form>
    <div class="co-step co-done" id="coDone" hidden><span class="ck" aria-hidden="true">✓</span><b style="font-size:22px;color:var(--ink);font-weight:500">${K.doneT}</b><p id="coDoneP"></p><p id="coNum"></p><button type="button" class="btn" data-close>${K.close}</button><button type="button" id="coNew" hidden>${K.fresh}</button></div>
   </div>`;
   document.body.appendChild(box);
