@@ -1,0 +1,5 @@
+driver wheel {'y': 0, 'key': '', 'half': 0, 'wheel': 1, 'focus': True, 'sum': 300}
+key PAGE_DOWN {'y': 12, 'key': 'PageDown ', 'half': -644, 'wheel': 0, 'focus': True, 'sum': 0}
+key SPACE {'y': 12, 'key': '  ', 'half': -644, 'wheel': 0, 'focus': True, 'sum': 0}
+key ARROW_DOWN {'y': 10, 'key': 'ArrowDown ', 'half': -644, 'wheel': 0, 'focus': True, 'sum': 0}
+key END {'y': 7219, 'key': 'End ', 'half': -644, 'wheel': 0, 'focus': True, 'sum': 0}

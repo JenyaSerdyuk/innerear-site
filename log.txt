@@ -1,0 +1,53 @@
+FAIL Safari starts Message: Could not create a session: The Safari instance is already paired with another WebDriver session.
+
+Chrome [1440, 538, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36']
+ok   [Chrome] cookie strip closes 
+ok   [Chrome] first screen is shut 
+ok   [Chrome] one movement opens it 
+ok   [Chrome] then the page scrolls 
+ok   [Chrome] no sideways scroll 
+ok   [Chrome] year example counts 
+ok   [Chrome] blocks have the same edges 
+ok   [Chrome] demo tab STRESS 
+ok   [Chrome] demo tab CONFLICT 
+ok   [Chrome] demo tab PSYCHOLOGY 
+ok   [Chrome] demo tab FILLERS & SWEARING 
+ok   [Chrome] all pictures are loaded 
+ok   [Chrome] Buy opens the order 
+ok   [Chrome] wrong contact is refused 
+ok   [Chrome] three pieces 
+ok   [Chrome] Escape closes it 
+ok   [Chrome] Back closes the order and stays 
+ok   [Chrome] last screen shuts 
+ok   [Chrome] menu opens 
+ok   [Chrome] Escape closes the menu 
+ok   [Chrome] back to top 
+ok   [Chrome] no script errors 
+ok   [Chrome] ru no sideways scroll 
+ok   [Chrome] ar no sideways scroll 
+Firefox [1440, 613, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0']
+ok   [Firefox] cookie strip closes 
+ok   [Firefox] first screen is shut 
+ok   [Firefox] one movement opens it 
+ok   [Firefox] then the page scrolls 
+ok   [Firefox] no sideways scroll 
+ok   [Firefox] year example counts 
+ok   [Firefox] blocks have the same edges 
+ok   [Firefox] demo tab STRESS 
+ok   [Firefox] demo tab CONFLICT 
+ok   [Firefox] demo tab PSYCHOLOGY 
+ok   [Firefox] demo tab FILLERS & SWEARING 
+ok   [Firefox] all pictures are loaded 
+ok   [Firefox] Buy opens the order 
+ok   [Firefox] wrong contact is refused 
+ok   [Firefox] three pieces 
+ok   [Firefox] Escape closes it 
+ok   [Firefox] Back closes the order and stays 
+ok   [Firefox] last screen shuts 
+ok   [Firefox] menu opens 
+ok   [Firefox] Escape closes the menu 
+ok   [Firefox] back to top 
+ok   [Firefox] no script errors 
+ok   [Firefox] ru no sideways scroll 
+ok   [Firefox] ar no sideways scroll 
+FAILED 1
