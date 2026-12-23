@@ -7,17 +7,17 @@ permissions:
   contents: write
 jobs:
   iphone:
-    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-14, macos-15-intel]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15-intel]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g appium@2 && appium driver install xcuitest@7
-      - run: pip3 install --break-system-packages Appium-Python-Client==4.5.1 || pip3 install Appium-Python-Client==4.5.1
+      - run: python3 -m venv /tmp/v && /tmp/v/bin/pip install Appium-Python-Client
       - run: |
           (python3 -m http.server 8123 >/dev/null 2>&1 &)
           (appium --log /tmp/appium.log --log-level error >/dev/null 2>&1 &)
-          sleep 8; python3 tests/iphone_test.py
+          sleep 8; /tmp/v/bin/python tests/iphone_test.py
         continue-on-error: true
         env: {OUT: /tmp/iphone}
       - if: always()
