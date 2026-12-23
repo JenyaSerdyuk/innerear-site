@@ -13,7 +13,7 @@ D=json.loads(subprocess.run(['xcrun','simctl','list','devices','available','-j']
 AL=sorted([([int(z) for z in k.split('iOS-')[1].split('-')],x) for k,v in D.items() if 'iOS' in k for x in v],key=lambda p:p[0])
 def run(want):
     global bad
-    v,dev=[p for p in AL if p[1]['name']==want][-1];ver='.'.join(map(str,v));n=f'[{want}] ';f=want.replace(' ','_').replace('(','').replace(')','');say('=====',want,'iOS',ver)
+    v,dev=([p for p in AL if p[1]['name']==want] or [p for p in AL if p[1]['name'].startswith('iPhone')])[-1];want=dev['name'];ver='.'.join(map(str,v));n=f'[{want}] ';f=want.replace(' ','_').replace('(','').replace(')','');say('=====',want,'iOS',ver)
     o=XCUITestOptions();o.load_capabilities({'platformName':'iOS','appium:automationName':'XCUITest','appium:udid':dev['udid'],'appium:deviceName':want,'appium:platformVersion':ver,'browserName':'Safari','appium:wdaLaunchTimeout':600000,'appium:wdaConnectionTimeout':600000,'appium:simulatorStartupTimeout':400000,'appium:newCommandTimeout':600,'appium:webviewConnectTimeout':60000,'appium:safariInitialUrl':SITE+'en/?iphone=1'})
     for i in range(2):
         try:d=webdriver.Remote('http://127.0.0.1:4723',options=o);break

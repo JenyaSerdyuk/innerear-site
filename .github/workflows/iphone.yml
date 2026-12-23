@@ -1,4 +1,4 @@
-# Opens the site in Safari of the iPhone simulator (Xcode), presses and swipes like a finger, saves pictures to the branch claude/iphone-check
+# Opens the site in Safari of the iPhone simulator (Xcode), presses and swipes like a finger, saves pictures to the branches claude/iphone-check-*
 name: iPhone simulator check
 on:
   push:
@@ -7,7 +7,8 @@ permissions:
   contents: write
 jobs:
   iphone:
-    runs-on: macos-15
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-14, macos-15-intel]}}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +22,6 @@ jobs:
         env: {OUT: /tmp/iphone}
       - if: always()
         run: |
-          mkdir -p /tmp/iphone; tail -40 /tmp/appium.log > /tmp/iphone/appium.txt || true; cd /tmp/iphone; git init -q; git checkout -q -b claude/iphone-check; git add -A
+          mkdir -p /tmp/iphone; tail -40 /tmp/appium.log > /tmp/iphone/appium.txt || true; cd /tmp/iphone; git init -q; git checkout -q -b claude/iphone-check-${{ matrix.os }}; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "iPhone simulator pictures" --allow-empty
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/iphone-check
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/iphone-check-${{ matrix.os }}
