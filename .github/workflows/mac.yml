@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip3 install --break-system-packages selenium==4.27.1 || pip3 install selenium==4.27.1
       - run: sudo safaridriver --enable
+      - run: pip3 install --break-system-packages pyobjc-framework-Quartz || true
+      - run: python3 tests/mac_probe.py
+        continue-on-error: true
+        env: {OUT: /tmp/mac}
       - run: python3 tests/mac_test.py
         continue-on-error: true
         env: {OUT: /tmp/mac}
