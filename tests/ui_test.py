@@ -152,6 +152,7 @@ async def checkout(b,size,path='en/'):
             for m in('card',):
                 await pg.evaluate("([q,m])=>{document.querySelector(`#co [data-qs=\"${q}\"]`).click()}",[q,m]);t=await pg.evaluate("[document.getElementById('coGo').textContent,document.getElementById('coSum').hidden,[...document.querySelectorAll('#coSum b')].map(b=>b.textContent)]")
                 now=calc(M[plan],m,q);tot=calc(M['list'],m,q);ok(n+f'{plan} {q} {m}',num(t[0])==now and (t[1] if plan=='full' else [num(x) for x in t[2]]==[tot,now,tot-now]),(t,now,tot))
+    r=await pg.evaluate("()=>new Promise(ok=>{const q=()=>[...document.querySelectorAll('#co [data-qs]')].findIndex(b=>b.getAttribute('aria-checked')==='true'),was=q(),b=document.querySelector('#co [data-qs=\"1\"]').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;document.querySelector('.co-x').click();const under=document.elementFromPoint(x,y);document.querySelector('a[href=\"#reserve\"]').click();setTimeout(()=>ok([!document.getElementById('co').contains(under),!document.getElementById('co').hidden,q()===was]),600)})");ok(n+'Buy pressed while the window is closing: opens again, the choice is kept',r==[True,True,True],r)
     ok(n+'no crypto anywhere',await pg.evaluate("!document.querySelector('[data-cm],[data-pm],#pay,#payp')&&!/bitcoin|usdt|\\bcrypto\\b|крипт/i.test(document.body.innerText)"))
     # wrong contacts
     for v in('','abc','a@b','123','++++++++'):
