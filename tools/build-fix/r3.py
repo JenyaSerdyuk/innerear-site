@@ -11,9 +11,10 @@ L={'en':dict(
  talk='Any questions?',menu='Menu',
  # a temporary letter, the founder will write his own
  lt=['Hi, I’m Eugene, founder of <a href="https://whytfnot.studio" target="_blank" rel="noopener">WHY TF NOT</a>','We chose this and <a id="ltTime" href="https://time.whytfnot.studio/?utm_source=innerear&amp;utm_medium=site&amp;utm_campaign=letter" target="_blank" rel="noopener">one more project</a> for the first launch of our studio, because <b>we sincerely believe that people need it</b>','We wanted Inner Ear ourselves: <b>a small thing that hears what we miss and helps us talk better with the people we love</b>','The main work is done. Now it’s your turn: <b>your pre-order decides whether it goes into production</b>','Join at the start and you become <b>a golden member of our team</b>, with a lower price, bonuses and our events. Change your mind before we ship, and we refund you in full'],
- ih='What can change in a month',ib='Before',ia='After 30 days',
- rows=[('Conflicts',9,2,'','you always do this','This upset me today'),('Psychological patterns',11,3,'','it’s my fault','That wasn’t on me'),('Stress',68,31,'%','I’m so tired','I need a short break'),('Gaslighting',5,1,'','I never said that','Let’s check the record'),('Filler words',128,24,'','basically, you know…','My point is simple')],
- ie='An example of a monthly report. Your numbers will be your own',ic='Now see your own weak spots')}
+ faq='Quick answers',ih='What can change in a year',ib='Before',ia='After 1 year',
+ # one year of the demo above says 52-70% better: the numbers here stay inside that range
+ rows=[('Conflicts',9,3,'','you always do this','This upset me today'),('Psychological patterns',11,5,'','it’s my fault','That wasn’t on me'),('Stress',68,31,'%','I’m so tired','I need a short break'),('Gaslighting',5,2,'','I never said that','Let’s check the record'),('Filler words',128,52,'','basically, you know…','My point is simple')],
+ ie='An example of a yearly report. Your numbers will be your own',ic='Now see your own weak spots')}
 CSS='''<style>/* r3 */
 .b3 .txt .ld{font-size:1.5em;line-height:1.25;font-weight:600;color:var(--ink);text-align:start;text-align-last:auto;text-wrap:balance}
 .bx{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);margin-block:var(--pad)}
@@ -26,7 +27,7 @@ CSS='''<style>/* r3 */
 .bx-t p{margin:0;font-size:clamp(16px,1.25vw,19px);line-height:1.5;color:var(--text)}.bx .heart{color:#e0281b}
 .bx .btn{width:100%;justify-content:center;background:#1f9d55!important;color:#fff!important;border-color:#1f9d55!important;font-weight:600;min-height:64px;font-size:18px;box-shadow:0 8px 22px rgba(31,157,85,.28)}
 .bx .btn:hover{background:#17844a!important}
-.bx.rv,.imp.rv{opacity:1!important;transform:none!important;transition:none!important}
+.bx.rv,.bx .rv,.imp.rv,.imp .rv,#letter .rv{opacity:1!important;transform:none!important;transition:none!important}
 #letter.block{border:2px solid var(--ink);padding:clamp(28px,4.4vw,64px);margin-block:var(--pad)}
 #letter+.block{border-top:0;padding-top:0}
 #letter .txt a{color:inherit}#letter .sg{font-weight:600;color:var(--ink)}
@@ -95,7 +96,8 @@ for l,T in L.items():
         i=s.index('id="contact">');s=cut(s,'<h2>','</h2>',f'<h2>{T["talk"]}</h2>',i)
         INSTA=''   # the address goes here once the page exists
         if INSTA:s=one(s,'data-soc="reddit">Reddit</a>','data-soc="reddit">Reddit</a><a class="copy mono" href="'+INSTA+'" target="_blank" rel="noopener" data-soc="instagram">Instagram</a>')
-        # 5. a month: before and after
+        i=s.index('id="faq">');s=cut(s,'<h2>','</h2>',f'<h2>{T["faq"]}</h2>',i)
+        # 5. a year: before and after
         R=''.join(f'<div class="im-r" style="--k:{b/a:.3f}"><div class="im-n">{n}</div><div class="im-c r"><b>{a}{u}</b><span>{x}</span></div><div class="im-c g"><b data-a="{a}" data-b="{b}" data-u="{u}">{b}{u}</b><span>{y}</span></div><div class="im-l" aria-hidden="true"><i></i></div></div>' for n,a,b,u,x,y in T['rows'])
         i=s.index('id="contact">');j=s.index('</section>',i)+10
         s=s[:j]+f'\n\n    <section class="imp" id="month"><h2>{T["ih"]}</h2><div class="im-g"><div class="im-r im-h mono"><span></span><span class="r">{T["ib"]}</span><span class="g">{T["ia"]}</span></div>{R}</div><p class="im-e">{T["ie"]}</p><div class="im-a"><p>{T["ic"]}</p>{btn}</div></section>'+s[j:]
