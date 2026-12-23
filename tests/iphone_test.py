@@ -25,7 +25,10 @@ def run(want):
     WEB=[c for c in d.contexts if 'WEBVIEW' in c][-1]
     def js(s,*a):
         if d.current_context!=WEB:d.switch_to.context(WEB)
-        r=d.execute_script('const r=(function(){'+s+'\n}).apply(null,arguments);return r===undefined?"null":JSON.stringify(r)',*a);return json.loads(r) if isinstance(r,str) and r else None
+        r=d.execute_script('const r=(function(){'+s+'\n}).apply(null,arguments);return r===undefined?"null":JSON.stringify(r)',*a);
+        if not isinstance(r,str):return r
+        try:return json.loads(r)
+        except ValueError:return r
     def nat(cmd,**a):d.switch_to.context('NATIVE_APP');return d.execute_script('mobile: '+cmd,a)
     off=[0,0]
     def tapxy(x,y):nat('tap',x=x+off[0],y=y+off[1]);time.sleep(1)
@@ -37,7 +40,10 @@ def run(want):
     def see(sel,b='center'):js(f'document.querySelector(arguments[0]).scrollIntoView({{block:"{b}"}})',sel);time.sleep(1.5)
     try:
         d.switch_to.context(WEB)
-        if 'innerear' not in d.current_url and '8123' not in d.current_url:d.get(SITE+'en/?iphone=1')
+        for _ in range(3):
+            d.get(SITE+'en/?iphone=1');time.sleep(3);ready=js("return [location.href,!!document.getElementById('final'),innerWidth]");say('page',ready)
+            if isinstance(ready,list) and ready[1]:break
+            WEB=[c for c in d.contexts if 'WEBVIEW' in c][-1]
         time.sleep(3);js("window.__e=[];window.__t=null;addEventListener('error',e=>__e.push(e.message));addEventListener('unhandledrejection',e=>__e.push(String(e.reason)));addEventListener('touchstart',e=>{__t=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true,capture:true})");pic('open')
         # Safari's own hint may cover the page: close it, then learn where the page starts on the screen
         for _ in range(4):
