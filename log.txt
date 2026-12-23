@@ -1,0 +1,15 @@
+===== iPhone 17 Pro iOS 26.2
+FAIL [iPhone 17 Pro]  Traceback (most recent call last):
+  File "/Users/runner/work/innerear-site/innerear-site/tests/iphone_test.py", line 45, in run
+    if t:off[0],off[1]=30-t[0],330-t[1];break
+                          ~^^^
+KeyError: 0
+
+===== iPhone SE (3rd generation) iOS 26.2
+FAIL [iPhone SE (3rd generation)]  Traceback (most recent call last):
+  File "/Users/runner/work/innerear-site/innerear-site/tests/iphone_test.py", line 45, in run
+    if t:off[0],off[1]=30-t[0],330-t[1];break
+                          ~^^^
+KeyError: 0
+
+FAILED 2
