@@ -1,0 +1,28 @@
+===== iPhone 17 Pro iOS 26.2
+start again: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+page starts at [0, 0] screen None
+FAIL [iPhone 17 Pro] the page feels a finger 
+FAIL [iPhone 17 Pro] first screen is shut None
+FAIL [iPhone 17 Pro]  Traceback (most recent call last):
+  File "/Users/runner/work/innerear-site/innerear-site/tests/iphone_test.py", line 50, in run
+    ok(n+'first screen is shut',js(H)==0,js(H));swipe();time.sleep(1.2);pic('opened');ok(n+'one swipe opens it',abs(js(H))>40,js(H));y=js('return scrollY');swipe();ok(n+'the next swipe scrolls',js('return scrollY')>y+40,js('return scrollY'))
+                                                ~~~~~^^
+  File "/Users/runner/work/innerear-site/innerear-site/tests/iphone_test.py", line 35, in swipe
+    h=js('return innerHeight');w=js('return innerWidth');a=h*(.72 if up else .25);b=a-h*part if up else a+h*part
+                                                           ~^^~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for *: 'NoneType' and 'float'
+
+===== iPhone SE (3rd generation) iOS 26.2
+page starts at [0, 0] screen None
+FAIL [iPhone SE (3rd generation)] the page feels a finger 
+FAIL [iPhone SE (3rd generation)] first screen is shut None
+FAIL [iPhone SE (3rd generation)]  Traceback (most recent call last):
+  File "/Users/runner/work/innerear-site/innerear-site/tests/iphone_test.py", line 50, in run
+    ok(n+'first screen is shut',js(H)==0,js(H));swipe();time.sleep(1.2);pic('opened');ok(n+'one swipe opens it',abs(js(H))>40,js(H));y=js('return scrollY');swipe();ok(n+'the next swipe scrolls',js('return scrollY')>y+40,js('return scrollY'))
+                                                ~~~~~^^
+  File "/Users/runner/work/innerear-site/innerear-site/tests/iphone_test.py", line 35, in swipe
+    h=js('return innerHeight');w=js('return innerWidth');a=h*(.72 if up else .25);b=a-h*part if up else a+h*part
+                                                           ~^^~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for *: 'NoneType' and 'float'
+
+FAILED 6
