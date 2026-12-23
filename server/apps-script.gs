@@ -122,6 +122,20 @@ function notify(o, id) {
   } catch (x) {}
 }
 
+/* a letter to the buyer of Inner Ear with the order number: the Terms ask for it when an order is cancelled. The studio's own letters come first: buyers get theirs only while enough of the daily limit is left. */
+var RECEIPT = {
+  en: { s: 'Inner Ear: your pre-order ', hi: 'Thank you for your pre-order', num: 'Order number: ', what: 'Order: Inner Ear × ', full: ', full payment', dep: ', 30% deposit', sum: 'Total: ', now: 'First payment: ', next: 'You have not been charged. We will send the payment link to this email', stop: 'You can cancel at any moment before we ship. Just reply to this letter' },
+  ru: { s: 'Inner Ear: ваш предзаказ ', hi: 'Спасибо за предзаказ', num: 'Номер заказа: ', what: 'Заказ: Inner Ear × ', full: ', полная оплата', dep: ', депозит 30%', sum: 'Сумма: ', now: 'Первый платёж: ', next: 'Деньги не списаны. Ссылку на оплату пришлём на эту почту', stop: 'Отменить заказ можно в любой момент до отправки. Просто ответьте на это письмо' }
+};
+function receiptLetter(o, id) {
+  if (o.type !== 'reservation' || !isMail(o.contact)) return;
+  try {
+    if (MailApp.getRemainingDailyQuota() < 30) return;
+    var t = RECEIPT[o.lang] || RECEIPT.en, n = id.slice(0, 8).toUpperCase(), money = function (x) { return o.currency === '$' ? '$' + x : x + ' ' + o.currency; };
+    MailApp.sendEmail(o.contact, t.s + n, [t.hi, '', t.num + n, t.what + o.qty + (o.plan === 'dep' ? t.dep : t.full), t.sum + money(o.total)].concat(o.plan === 'dep' ? [t.now + money(o.now)] : []).concat(['', t.next, t.stop, '', 'Inner Ear', 'WHYTFNOT LLC, 525 Randall Ave, Cheyenne, WY 82001, USA', 'https://innerear.ai']).join('\n'), { name: 'Inner Ear', replyTo: 'hello@innerear.ai' });
+  } catch (x) {}
+}
+
 var TABS = {
   reservation: ['Preorders', ['time', 'id', 'contact', 'qty', 'plan', 'pay', 'currency', 'total', 'now', 'rest', 'lang', 'variant', 'ref', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']],
   contact: ['Messages', ['time', 'id', 'email', 'whatsapp', 'message', 'lang', 'ref', 'page', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']],
@@ -177,5 +191,5 @@ function doPost(e) {
     return answer(receipt(o, id));
   } catch (err) {
     return answer({ saved: false, error: 503 });
-  } finally { if (lock) try { lock.releaseLock(); } catch (x) {} if (news) notify(news, id); }
+  } finally { if (lock) try { lock.releaseLock(); } catch (x) {} if (news) { notify(news, id); receiptLetter(news, id); } }
 }

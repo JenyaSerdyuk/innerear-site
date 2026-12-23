@@ -51,8 +51,14 @@ assert.equal(G.opened.locks,0);const flat=JSON.stringify(G.tabs);assert(!flat.in
  assert.equal((await is('tk second order on purpose',tk(O),200)).saved,true);assert.equal(g.rows('TK Orders'),2);
  const d=uuid();await is('tk draw',tk(S,d),200);await is('tk draw again',tk(S,d),200);assert.equal(g.rows('TK Draw'),1);
  g.post(form(R));assert.equal(g.rows('Preorders'),1);assert.deepEqual(Object.keys(g.tabs).sort(),['Preorders','TK Draw','TK Orders']);
- assert.deepEqual(g.opened.mails.map(m=>m[1].split(':')[0]),['Time Keeper','Time Keeper','Time Keeper','Inner Ear']);assert(!JSON.stringify(g.tabs).includes('#FORMULA'));
+ assert.deepEqual(g.opened.mails.map(m=>m[1].split(':')[0]),['Time Keeper','Time Keeper','Time Keeper','Inner Ear','Inner Ear']);assert(!JSON.stringify(g.tabs).includes('#FORMULA'));
  g.opened.mailDown=1;assert.equal(tk(O).saved,true);assert.equal(g.rows('TK Orders'),3);assert.equal(g.opened.locks,0)}
+// the buyer's letter: once per new order with an email, the same number as on the screen, no letter for a phone, a repeat, a message or Time Keeper, none when the daily limit runs low
+{const g=gas(),to=()=>g.opened.mails.filter(m=>m[0]!=='whytfnotinc@gmail.com'),id=uuid(),B={...R,contact:'buyer@example.org',plan:'dep',qty:2,pay:'card',lang:'en'};
+ const a=g.post(form(B,id));assert.equal(a.saved,true);assert.equal(to().length,1);const [who,subj,body,opt]=to()[0];assert.equal(who,'buyer@example.org');assert(subj.endsWith(id.slice(0,8).toUpperCase()));assert(body.includes('Inner Ear × 2, 30% deposit')&&body.includes('Total: $412')&&body.includes('First payment: $124')&&body.includes('have not been charged'));assert.equal(opt.replyTo,'hello@innerear.ai');
+ g.post(form(B,id));g.post(form(B));assert.equal(to().length,1);g.post(form({...B,contact:'+1 415 555 0100'}));assert.equal(to().length,1);
+ g.post(form({...B,contact:'ru@example.org',lang:'ru',plan:'full'}));assert(to()[1][2].includes('Номер заказа')&&to()[1][2].includes('₽'));g.post(form({...B,contact:'de@example.org',lang:'de'}));assert(to()[2][2].includes('Order number'));
+ g.opened.quota=10;assert.equal(g.post(form({...B,contact:'low@example.org'})).saved,true);assert.equal(to().length,3)}
 // IE-03: the money is counted on the server; sums from a browser are ignored
 assert.deepEqual(price('full',1,'card','en'),{currency:'$',total:139,now:139,rest:0});assert.deepEqual(price('dep',1,'card','en'),{currency:'$',total:229,now:69,rest:160});
 assert.deepEqual(price('dep',1,'card','ru'),{currency:'₽',total:21490,now:6450,rest:15040});
