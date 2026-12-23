@@ -191,3 +191,12 @@ for p in ['index.html']+[f'{l}/index.html' for l in SH]:
     s,n=re.subn(r'(<p>[^<]*−20 ?%)[.。।][^<]*(</p></details>)',r'\1\2',s);assert n==1,(p,n)
     s=one(s,'__SHIP__',SH[l]);open(O+p,'w').write(s)
 print('delivery line ok')
+
+# money back in 7 business days; if the batch is not funded, everybody gets a full refund
+NF={'en':('10 business days','7 business days','If the batch is not funded, we cancel your order and refund you in full'),'ru':('10 рабочих дней','7 рабочих дней','Если партия не соберётся, мы отменим заказ и вернём всю сумму'),'de':('10 Werktagen','7 Werktagen','Kommt die Finanzierung nicht zustande, stornieren wir deine Bestellung und erstatten dir alles zurück'),'es':('10 días hábiles','7 días hábiles','Si el lote no se financia, cancelamos tu pedido y te devolvemos todo el dinero'),'fr':('10 jours ouvrés','7 jours ouvrés','Si le lot n’est pas financé, nous annulons votre commande et vous remboursons en totalité'),'it':('10 giorni lavorativi','7 giorni lavorativi','Se il lotto non viene finanziato, annulliamo l’ordine e ti rimborsiamo tutto'),'pt':('10 dias úteis','7 dias úteis','Se o lote não for financiado, cancelamos o pedido e devolvemos todo o valor'),'zh':('10 个工作日','7 个工作日','如果这一批没有筹满，我们会取消订单并全额退款'),'ja':('10営業日','7営業日','資金が集まらなかった場合は、ご注文を取り消して全額返金します'),'ko':('10일 이내','7일 이내','펀딩이 완료되지 않으면 주문을 취소하고 전액 환불해 드립니다'),'hi':('10 कार्यदिवसों','7 कार्यदिवसों','अगर बैच की फ़ंडिंग पूरी नहीं हुई, तो हम ऑर्डर रद्द करके पूरा पैसा लौटा देंगे'),'ar':('10 أيام عمل','7 أيام عمل','إذا لم يكتمل تمويل الدفعة، نلغي طلبك ونعيد لك المبلغ كاملًا')}
+for p in ['index.html']+[f'{l}/index.html' for l in NF]:
+    l='en' if p=='index.html' else p[:2];s=open(O+p).read();a,b,c=NF[l];s=one(s,a,b)
+    i=s.index('<details><summary>',s.index('faqall'));i=s.index('<details><summary>',i+5);j=s.index('</p></details>',i);t=s[i:j].rstrip()
+    end='' if t[-1] in '.。।' else ('。' if l in('zh','ja') else '।' if l=='hi' else '.')
+    s=s[:i]+t+end+('' if l in('zh','ja') else ' ')+c+s[j:];open(O+p,'w').write(s)
+print('refund ok')
