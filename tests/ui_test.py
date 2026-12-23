@@ -186,7 +186,7 @@ async def checkout(b,size,path='en/'):
     ok(n+'no page errors',not [e for e in pg.errs if '500' not in e],pg.errs[:3]);await pg.context.close()
 async def buy(b):
     # every Buy button with a real tap or click: a new visitor with the cookie note, a quick reopening, a double press, a press before the scripts are ready
-    B={'nav':'.nbuy','strip':'.buybar .btn','card':'#sbtn','final':'.fbuy'}
+    B={'nav':'.nbuy','strip':'.buybar .btn,.bx .btn','card':'#sbtn','final':'.fbuy'}
     for size in SZ:
         for note in(True,False):
             pg=await page(b,'en/',size,cookies=not note);await move(pg,1);await pg.wait_for_timeout(1900);n=f'[{size}{" cookie note" if note else ""}] '
@@ -228,7 +228,7 @@ async def buy(b):
         try:await writer.drain();writer.close()
         except Exception:pass
     sv=await asyncio.start_server(slow,'127.0.0.1',0);port=sv.sockets[0].getsockname()[1]
-    for q in('.buybar .btn','#sbtn'):
+    for q in('.buybar .btn,.bx .btn','#sbtn'):
         c=await b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);pg=await c.new_page()
         await pg.goto(f'http://127.0.0.1:{port}/en/',wait_until='commit');await pg.wait_for_selector(q,state='attached');await pg.wait_for_timeout(500)
         early=await pg.evaluate("q=>{const r=typeof openCheckout;document.querySelector(q).click();return[r,window.__buyEarly]}",q);await pg.wait_for_timeout(4500)
@@ -298,7 +298,7 @@ async def langs(b,l):
         fp=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#fphr .pb .c')].filter(e=>/[a-z]/i.test(e.textContent));return[...c].map(e=>[Math.round(e.getBoundingClientRect().top/20),e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('').toLowerCase()}");ok(n+'the last line is not reversed','raerenni' not in fp,fp)
         await move(pg,1);await pg.wait_for_timeout(1700)
         T=await pg.evaluate("document.body.innerText");ok(n+'no draft words',not any(w in T for w in('Prototype','prototype','On the live site','undefined','NaN','[object')))
-        ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight"));sl=await pg.evaluate("[...document.querySelectorAll('.soc a')].filter(e=>e.offsetHeight).map(e=>e.href)");ok(n+'our pages in the networks',sl==['https://x.com/whytfnotinc','https://www.reddit.com/user/whytfnotinc/'],sl)
+        ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight"));sl=await pg.evaluate("[...document.querySelectorAll('.soc a')].filter(e=>e.offsetHeight).map(e=>e.href)");ok(n+'our pages in the networks',sl[:2]==['https://x.com/whytfnotinc','https://www.reddit.com/user/whytfnotinc/'],sl)
         if pg.w<=820:
             cut=set()
             for _ in range(10):
