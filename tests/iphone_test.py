@@ -25,7 +25,7 @@ def run(want):
     WEB=[c for c in d.contexts if 'WEBVIEW' in c][-1]
     def js(s,*a):
         if d.current_context!=WEB:d.switch_to.context(WEB)
-        return d.execute_script(s,*a)
+        r=d.execute_script('const r=(function(){'+s+'\n}).apply(null,arguments);return r===undefined?"null":JSON.stringify(r)',*a);return json.loads(r) if r else None
     def nat(cmd,**a):d.switch_to.context('NATIVE_APP');return d.execute_script('mobile: '+cmd,a)
     off=[0,0]
     def tapxy(x,y):nat('tap',x=x+off[0],y=y+off[1]);time.sleep(1)
