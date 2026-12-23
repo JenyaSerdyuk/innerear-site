@@ -1,0 +1,23 @@
+# Opens the live site in Safari, Chrome and Firefox on a real Mac and saves pictures to the branch claude/mac-check
+name: Mac browsers check
+on:
+  push:
+    branches: ['claude/mac-run']
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --break-system-packages selenium==4.27.1 || pip3 install selenium==4.27.1
+      - run: sudo safaridriver --enable
+      - run: python3 tests/mac_test.py
+        continue-on-error: true
+        env: {OUT: /tmp/mac}
+      - if: always()
+        run: |
+          mkdir -p /tmp/mac; cd /tmp/mac; git init -q; git checkout -q -b claude/mac-check; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Mac browsers pictures" --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/mac-check
