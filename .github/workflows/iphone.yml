@@ -1,0 +1,22 @@
+# Opens the live site in Safari of the iPhone simulator (Xcode) and saves pictures to the branch claude/iphone-check
+name: iPhone simulator check
+on:
+  push:
+    branches: ['claude/iphone-run']
+permissions:
+  contents: write
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --break-system-packages selenium==4.27.1 || pip3 install selenium==4.27.1
+      - run: python3 tests/iphone_test.py
+        continue-on-error: true
+        env: {OUT: /tmp/iphone}
+      - if: always()
+        run: |
+          mkdir -p /tmp/iphone; cd /tmp/iphone; ls -la; git init -q; git checkout -q -b claude/iphone-check; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "iPhone simulator pictures" --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/iphone-check
