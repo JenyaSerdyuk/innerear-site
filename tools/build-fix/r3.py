@@ -9,8 +9,8 @@ L={'en':dict(
  l1='AI recorder that understands you',l2='Chaos goes in, order comes out',l3='AI helper for your psychologist',
  bold=['sees when a talk turns into a fight','why it happened, what keeps repeating and what to do differently next time','a mess of words','the exact phrases behind it','The value is not in the recordings. It is in the conclusions','thinking about seeing a psychologist','the most valuable information you can bring to your sessions','your progress shows up in the stats'],
  talk='Any questions?',menu='Menu',
- lb=['only you and your pre-order can decide whether anyone will really need it','useful things that really make your life better'],
- sg='Eugene, founder of WHY TF NOT',
+ # a temporary letter, the founder will write his own
+ lt=['Hi, I’m Eugene, founder of <a href="https://whytfnot.studio" target="_blank" rel="noopener">WHY TF NOT</a>','We made Inner Ear because we wanted it ourselves: <b>a small thing that hears what we miss and helps us talk better with the people we love</b>','The main work is done. Now it’s your turn: <b>your pre-order decides whether it goes into production</b>','Join at the start and you become <b>a golden member of our team</b>, with a lower price, bonuses and our events. Change your mind before we ship, and we refund you in full'],
  ih='What can change in a month',ib='Before',ia='After 30 days',
  rows=[('Conflicts',9,2,'','you always do this','This upset me today'),('Psychological patterns',11,3,'','it’s my fault','That wasn’t on me'),('Stress',68,31,'%','I’m so tired','I need a short break'),('Gaslighting',5,1,'','I never said that','Let’s check the record'),('Filler words',128,24,'','basically, you know…','My point is simple')],
  ie='An example of a monthly report. Your numbers will be your own',ic='Now see your own weak spots')}
@@ -87,13 +87,13 @@ for l,T in L.items():
         im=re.search(r'<img class="bc-dev" src="([^"]*)" alt="([^"]*)"',s)
         s=s[:i]+f'<section class="bx" id="offer"><div class="bx-i"><img src="{im[1]}" alt="{im[2]}" width="524" height="786" loading="lazy" decoding="async"></div><div class="bx-t"><div class="bx-p"><b>{price[2]}</b><s>{price[1]}</s></div><p>{note}</p>{btn}</div></section>'+s[j:]
         # 3. the founder letter stands before the order block; the short message lower down is replaced by it
-        i=s.index('<section class="block" id="about">');j=s.index('</section>',i)+10;h=re.search(r'<h2>(.*?)</h2>',s[i:j])[1];tx=re.search(r'<div class="txt">(.*?)</div>',s[i:j],re.S)[1]
-        for b in T['lb']:tx=one(tx,b,f'<b>{b}</b>')
+        i=s.index('<section class="block" id="about">');j=s.index('</section>',i)+10;h=re.search(r'<h2>(.*?)</h2>',s[i:j])[1];tx=''.join(f'<p>{x}</p>' for x in T['lt'])
         s=s[:i]+s[j:]
-        s=one(s,'<section class="block" id="reserve">','<section class="block" id="letter"><div class="head"><h2>'+h+'</h2></div><div class="txt">'+tx+f'<p class="sg">{T["sg"]}</p></div></section>\n\n    <section class="block" id="reserve">')
+        s=one(s,'<section class="block" id="reserve">','<section class="block" id="letter"><div class="head"><h2>'+h+'</h2></div><div class="txt">'+tx+'</div></section>\n\n    <section class="block" id="reserve">')
         # 4. questions and networks
         i=s.index('id="contact">');s=cut(s,'<h2>','</h2>',f'<h2>{T["talk"]}</h2>',i)
-        s=one(s,'data-soc="reddit">Reddit</a>','data-soc="reddit">Reddit</a><a class="copy mono" href="https://www.instagram.com/whytfnotinc/" target="_blank" rel="noopener" data-soc="instagram">Instagram</a>')
+        INSTA=''   # the address goes here once the page exists
+        if INSTA:s=one(s,'data-soc="reddit">Reddit</a>','data-soc="reddit">Reddit</a><a class="copy mono" href="'+INSTA+'" target="_blank" rel="noopener" data-soc="instagram">Instagram</a>')
         # 5. a month: before and after
         R=''.join(f'<div class="im-r" style="--k:{b/a:.3f}"><div class="im-n">{n}</div><div class="im-c r"><b>{a}{u}</b><span>{x}</span></div><div class="im-c g"><b data-a="{a}" data-b="{b}" data-u="{u}">{b}{u}</b><span>{y}</span></div><div class="im-l" aria-hidden="true"><i></i></div></div>' for n,a,b,u,x,y in T['rows'])
         i=s.index('id="contact">');j=s.index('</section>',i)+10
