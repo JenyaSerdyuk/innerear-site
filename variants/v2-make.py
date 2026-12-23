@@ -70,11 +70,6 @@ one('    <section class="block" id="reserve">',letter+'    <section class="block
 one('<section class="block" id="about">','<section class="block" id="about" hidden>')
 one('<details class="faqall">','<details class="faqall" open>')
 s=s.replace('href="#flow" data-scroll','href="#steps" data-scroll')
-assert 'Size about 45 × 25 × 9 mm, weight about 15 g' in s
-s=s.replace('Size about 45 × 25 × 9 mm, weight about 15 g','Fits the back of most phones, weight about 55 g')
-assert s.count('Wear it as a clip, on a magnet or on a cord')==1
-s=s.replace('Wear it as a clip, on a magnet or on a cord','It holds on your phone with a magnet')
-assert '15 g' not in s and '45 ×' not in s
 css='''/* v2 */
 #flow[hidden],#about[hidden]{display:none!important}.nb{padding:clamp(44px,7vw,84px) 0;border-top:1px solid var(--line)}#pnow{border-top:0}
 .nb h2{font-family:var(--f-body);font-weight:400;font-size:clamp(28px,3.3vw,46px);line-height:1.12;margin:0;color:var(--ink);text-wrap:balance}.nb-h{text-align:center;margin-bottom:clamp(24px,3.4vw,44px)!important}

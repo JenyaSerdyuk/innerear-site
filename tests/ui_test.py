@@ -47,7 +47,7 @@ async def until(pg,f,ms=5000):
         await pg.wait_for_timeout(50)
     return await st(pg)
 async def scroll(b,size):
-    pg=await page(b,'en/',size);n=f'[{size}] ';s=await st(pg);ok(n+'starts closed at the top',s['y']==0 and not opened(s),s);ok(n+'no sideways scroll',s['ov']<=0,s)
+    pg=await page(b,'en/',size,js='window.__iw=new Set;(function f(){__iw.add(innerWidth);if(performance.now()<3000)requestAnimationFrame(f)})();');n=f'[{size}] ';iw=await pg.evaluate('[...__iw]');ok(n+'the page keeps its width while it loads',iw==[pg.w] or iw[-1:]==[pg.w] and len(iw)<=2 and 980 in iw,iw);s=await st(pg);ok(n+'starts closed at the top',s['y']==0 and not opened(s),s);ok(n+'no sideways scroll',s['ov']<=0,s)
     # first movement opens, the next one scrolls
     t0=await pg.evaluate('performance.now()');await move(pg,1);s=await until(pg,lambda s:opened(s) and not s['lock'],4000);ok(n+'first movement opens',opened(s) and not s['lock'],s);t1=await pg.evaluate('performance.now()')
     await move(pg,1);s=await until(pg,lambda s:s['y']>40,1500);t2=await pg.evaluate('performance.now()');ok(n+'second movement scrolls',s['y']>40,s);print(n,'first movement to real scrolling, ms',round(t2-t0),flush=True);ok(n+'under 2.2 s',t2-t0<2200,t2-t0)
