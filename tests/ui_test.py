@@ -25,7 +25,10 @@ async def page(b,path,size,wait=1500,js='',cookies=True):
     pg=await c.new_page();pg.mob,pg.w,pg.h,pg.errs,pg.ext=bool(m),w,h,[],[]
     pg.on('pageerror',lambda e:pg.errs.append(str(e)[:200]));pg.on('request',lambda r:pg.ext.append(r.url) if not r.url.startswith(('http://127.0.0.1','data:','blob:')) else None)
     pg.on('response',lambda r:pg.errs.append(f'{r.status} {r.url}') if r.status>=400 and 'favicon' not in r.url else None)
-    await pg.goto(U+path);await pg.wait_for_timeout(wait);pg.cdp=await c.new_cdp_session(pg);return pg
+    await pg.goto(U+path);await pg.wait_for_timeout(wait);iw=await pg.evaluate('innerWidth')
+    # comparing the page with innerWidth proves nothing on a phone: a too wide page makes innerWidth bigger as well
+    if m and iw!=w:ok(f'[{path} {size}] the page is as wide as the phone',False,iw)
+    pg.cdp=await c.new_cdp_session(pg);return pg
 async def move(pg,d,k=1,wait=120,dist=.5,steps=8):
     for _ in range(k):
         if pg.mob:

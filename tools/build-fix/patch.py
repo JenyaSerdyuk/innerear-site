@@ -200,3 +200,15 @@ for p in ['index.html']+[f'{l}/index.html' for l in NF]:
     end='' if t[-1] in '.。।' else ('。' if l in('zh','ja') else '।' if l=='hi' else '.')
     s=s[:i]+t+end+('' if l in('zh','ja') else ' ')+c+s[j:];open(O+p,'w').write(s)
 print('refund ok')
+
+# real iPhone Safari: the last scene is as tall as the screen when the bars are hidden; the bars take the colour of the dark scene; a turn of the phone keeps the place
+KEEP=open('/home/claude/fix/keep.js').read()
+SCN='<style>/* tall-final: Safari hides its bars and the screen grows by up to 90 px, the last scene grows with it */@supports (height:100dvh){#final{height:calc(100lvh + 60px)!important}#final .stage{height:100dvh!important}}html.dk,html.dk body,html.dk body::before{background:#0a0a0a!important}/* the smallest phones: long words of the titles fit too */@media (max-width:350px){main .head h2{font-size:23px!important}}</style>'
+for p in ['index.html']+[f'{l}/index.html' for l in SH]:
+    s=open(O+p).read()
+    s=one(s,'dark=(fr.top<=1&&fr.bottom>=vh-1);if(dark!==window.__dk){window.__dk=dark;document.documentElement.style.background=dark?"#0a0a0a":""}','dark=(fr.top<=1&&fr.bottom>=vh-1&&F.e>.5);if(dark!==window.__dk){window.__dk=dark;document.documentElement.classList.toggle("dk",dark);const tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=dark?"#0a0a0a":"#ffffff"}')
+    i=s.rindex('</style>',0,s.index('<main'))+8;s=s[:i]+SCN+s[i:]
+    # Japanese and Chinese have no spaces: the note is split into characters, so its lines fit the phone instead of stretching the page
+    s=one(s,'var parts=t.textContent.split(/(\\s+)/);','var parts=/[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(t.textContent)?t.textContent.match(/\\s+|(?:[A-Za-z0-9]+|[^\\s])[、。，！？：；）」』ーっゃゅょッャュョ]*/g):t.textContent.split(/(\\s+)/);')
+    i=s.index('</main>');j=s.index('<script>',i);s=s[:j]+'<script>'+KEEP+'</script>'+s[j:];open(O+p,'w').write(s)
+print('iphone ok')

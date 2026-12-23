@@ -25,7 +25,7 @@ def run(want):
     WEB=[c for c in d.contexts if 'WEBVIEW' in c][-1]
     def js(s,*a):
         if d.current_context!=WEB:d.switch_to.context(WEB)
-        r=d.execute_script('const r=(function(){'+s+'\n}).apply(null,arguments);return r===undefined?"null":JSON.stringify(r)',*a);return json.loads(r) if r else None
+        r=d.execute_script('const r=(function(){'+s+'\n}).apply(null,arguments);return r===undefined?"null":JSON.stringify(r)',*a);return json.loads(r) if isinstance(r,str) and r else None
     def nat(cmd,**a):d.switch_to.context('NATIVE_APP');return d.execute_script('mobile: '+cmd,a)
     off=[0,0]
     def tapxy(x,y):nat('tap',x=x+off[0],y=y+off[1]);time.sleep(1)
@@ -62,7 +62,11 @@ def run(want):
         time.sleep(1);pic('order_wrong');ok(n+'wrong contact is refused',bool(js("return document.getElementById('coErr').textContent"))and js("return document.getElementById('coDone').hidden"));js('document.activeElement.blur()');time.sleep(1)
         js("document.querySelector('#co [data-qs=\"3\"]').scrollIntoView({block:'center'})");time.sleep(.5);tap('#co [data-qs="3"]');pic('order_three');ok(n+'three pieces',js("return document.querySelector('#co [data-qs=\"3\"]').getAttribute('aria-checked')")=='true')
         y=js('return scrollY');swipe();ok(n+'the page under the order stays',abs(js('return scrollY')-y)<3);js("document.querySelector('.co-x').scrollIntoView({block:'center'})");tap('.co-x');ok(n+'cross closes it',js("return document.getElementById('co').hidden"))
-        js('scrollTo(0,document.documentElement.scrollHeight)');time.sleep(1.6);pic('black');swipe(times=3);time.sleep(.8);pic('last');ok(n+'last screen shuts',js("return document.getElementById('foot').classList.contains('show')"))
+        # the phone is turned in the middle of the page and at the end
+        for q in('#month','#life'):
+            js("const e=document.querySelector(arguments[0]);scrollTo(0,e.getBoundingClientRect().top+scrollY+e.offsetHeight*.45-innerHeight*.4)",q);time.sleep(1)
+            for o2 in('LANDSCAPE','PORTRAIT'):d.switch_to.context('NATIVE_APP');d.orientation=o2;time.sleep(3);r=js("const r=document.querySelector(arguments[0]).getBoundingClientRect();return[r.top,r.bottom,innerHeight]",q);ok(n+q+' stays after the turn '+o2,r[0]<r[2]*.6 and r[1]>r[2]*.2,r);pic('turn_'+q[1:]+'_'+o2[:4])
+        js('scrollTo(0,document.documentElement.scrollHeight)');time.sleep(1.6);pic('black');swipe(times=3);time.sleep(.8);pic('last');r=js("const f=document.querySelector('#final'),s=f.querySelector('.stage').getBoundingClientRect();return[f.getBoundingClientRect().top,s.top,s.bottom,innerHeight]");ok(n+'the last scene fills the screen',r[0]<=0.6 and r[2]>=r[3]-1,r);ok(n+'last screen shuts',js("return document.getElementById('foot').classList.contains('show')"))
         tap('#fmB');pic('menu');ok(n+'menu opens',js("return !document.getElementById('fmL').hidden"));tap('#fmB');ok(n+'menu closes',js("return document.getElementById('fmL').hidden"));tap('#foot > a');time.sleep(3);pic('top');ok(n+'back to top',js('return scrollY')<20,js('return scrollY'));ok(n+'no script errors',not js('return __e'),js('return __e'))
         for l in('ru','ar'):
             d.switch_to.context(WEB);d.get(SITE+l+'/?iphone=1');time.sleep(3);swipe();time.sleep(1.2);pic(l);ok(n+l+' opens with a swipe',abs(js(H))>40,js(H));ok(n+l+' no sideways scroll',js('return document.documentElement.scrollWidth-innerWidth')<=0)

@@ -1,0 +1,9 @@
+/* keep-place: turning the phone keeps the reader at the same words. The page gets shorter or longer, so the old scroll number would point to another place, often to the very end */(function(){
+var W=innerWidth,mis=0,at=null,till=0,T=[];
+function boxes(){return document.querySelectorAll("#intro,#final,main .block,main section,main section>*,main .txt>*,main .im-r")}
+function note(){var now=performance.now();if(now<till)return;/* Safari may report the scroll before the turn itself: wait, then accept the new width */if(innerWidth!==W){if(!mis){mis=now;setTimeout(note,700);return}if(now-mis<600)return;W=innerWidth}mis=0;var m=innerHeight*.4,best=null,h=1e9;[].forEach.call(boxes(),function(e){var r=e.getBoundingClientRect();if(r.height>0&&r.top<=m&&r.bottom>m&&r.height<h){best=e;h=r.height}});
+if(!best)return;var r=best.getBoundingClientRect(),s=best.closest("#intro,#final");at=s?{e:s,pin:s.getBoundingClientRect().top<=1}:{e:best,f:(m-r.top)/r.height}}
+function put(){if(!at||!document.contains(at.e))return;var r=at.e.getBoundingClientRect(),y;if(at.e.id==="intro")return;if(at.pin!==undefined){if(!at.pin)return;y=scrollY+r.top+1}else y=scrollY+r.top+at.f*r.height-innerHeight*.4;if(Math.abs(y-scrollY)>2)window.scrollTo({left:0,top:Math.max(0,y),behavior:"instant"})}
+var q=0;addEventListener("scroll",function(){if(!q)q=setTimeout(function(){q=0;note()},120)},{passive:true});
+addEventListener("resize",function(){if(innerWidth===W)return;W=innerWidth;till=performance.now()+1100;T.forEach(clearTimeout);put();/* the texts are fitted again in several steps after a turn */T=[60,220,420,700,1000].map(function(t){return setTimeout(put,t)});T.push(setTimeout(note,1150))});
+/* a finger or a wheel right after the turn: the visitor is in charge */["touchstart","wheel","keydown"].forEach(function(n){addEventListener(n,function(){if(till){till=0;T.forEach(clearTimeout)}},{passive:true})});setTimeout(note,600)})();

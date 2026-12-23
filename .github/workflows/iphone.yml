@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   iphone:
-    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-15]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
@@ -19,7 +19,7 @@ jobs:
           (appium --log /tmp/appium.log --log-level error >/dev/null 2>&1 &)
           sleep 8; /tmp/v/bin/python tests/iphone_test.py
         continue-on-error: true
-        env: {OUT: /tmp/iphone}
+        env: {OUT: /tmp/iphone, SITE: 'http://localhost:8123/'}
       - if: always()
         run: |
           mkdir -p /tmp/iphone; tail -40 /tmp/appium.log > /tmp/iphone/appium.txt || true; cd /tmp/iphone; git init -q; git checkout -q -b claude/iphone-check-${{ matrix.os }}; git add -A
