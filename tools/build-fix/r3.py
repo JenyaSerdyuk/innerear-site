@@ -16,6 +16,7 @@ L={'en':dict(
  rows=[('Conflicts',9,3,'','you always do this','This upset me today'),('Psychological patterns',11,5,'','it’s my fault','That wasn’t on me'),('Stress',68,31,'%','I’m so tired','I need a short break'),('Gaslighting',5,2,'','I never said that','Let’s check the record'),('Filler words',128,52,'','basically, you know…','My point is simple')],
  ie='An example of a yearly report. Your numbers will be your own',ic='Now see your own weak spots')}
 CSS='''<style>/* r3 */
+/* Safari must not break words with a hyphen */html body,html body *{-webkit-hyphens:manual!important;hyphens:manual!important}
 .b3 .txt .ld{font-size:1.5em;line-height:1.25;font-weight:600;color:var(--ink);text-align:start;text-align-last:auto;text-wrap:balance}
 .bx{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);margin-block:var(--pad)}
 .bx-i{display:flex;align-items:center;justify-content:center;padding:clamp(28px,4vw,56px);background:linear-gradient(160deg,#f6f3ef,#e4ded6);min-width:0;overflow:hidden}
