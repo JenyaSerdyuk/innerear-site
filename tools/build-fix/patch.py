@@ -76,16 +76,21 @@ function frame(now){rid=0;if(document.documentElement.classList.contains("emu-on
     s=one(s,a,'<span class="gain">${T.whys&&T.whys[i]?gainQ(g[i]):g[i]}</span>')
     s=one(s,'li(T.hears,"hears",ICO,T.gains);','const gainQ=t=>{const k=t.lastIndexOf(" ")+1||Math.max(0,t.length-2);return t.slice(0,k)+`<span class="gk">${t.slice(k)}<button type="button" class="why" aria-expanded="false" aria-label="${T.whyL}">?</button></span>`};li(T.hears,"hears",ICO,T.gains);')
     # placeholders are not shown
-    s=one(s,'id="reviews"','id="reviews" hidden');assert p[:2] in('ru',) or 'class="soc"' in s;s=s.replace('<div class="soc">','<div class="soc" hidden>')
+    s=one(s,'id="reviews"','id="reviews" hidden');SOC='<div class="soc"><div><a class="copy mono" href="https://x.com/whytfnotinc" target="_blank" rel="noopener" data-soc="x">X</a><a class="copy mono" href="https://www.reddit.com/user/whytfnotinc/" target="_blank" rel="noopener" data-soc="reddit">Reddit</a></div></div>'
+    s,n=re.subn(r'<div class="soc"><div>.*?</div></div>',SOC,s,flags=re.S)
+    if not n:s=one(s,'<button class="copy mono" id="copy" data-i="copy">Copy</button></div>','<button class="copy mono" id="copy" data-i="copy">Copy</button>'+SOC+'</div>')
+    s,n=re.subn(r'<div class="pay" id="pay".*?</div><div class="payp" id="payp">.*?</div>','',s,flags=re.S);assert n==1,n
     # old reserve form code
     i=s.index('/* reserve */\nlet db=null');j=s.index('})();\n</script>',i);s=s[:i]+s[j:]
     # price script no longer needed (checkout counts itself), keep the "?" toggle
-    s=cut(s,'/* payment choice: crypto shows','</script>','/* the "?" at crypto opens the reason */document.addEventListener("click",e=>{const w=e.target.closest(".pmw>.why");if(!w)return;e.preventDefault();const p=document.getElementById("payp"),o=w.getAttribute("aria-expanded")!=="true";w.setAttribute("aria-expanded",o);p.style.height=o?p.scrollHeight+"px":"0px"});')
+    s=cut(s,'/* payment choice: crypto shows','</script>','')
+    # the row of links is as wide as the email line in right-to-left languages too
+    s=one(s,'s.style.width=(b.right-a.left)+"px"','s.style.width=(Math.max(a.right,b.right)-Math.min(a.left,b.left))+"px"')
     # checkout
     i=s.index('/* checkout window, card first');j=s.index('</script>',i);old=s[i:j]
     K=json.loads(re.search(r'const K=(\{"title".*?\});',old).group(1));dep,full=re.search(r'pl==="dep"\?(\d+):(\d+)',old).groups()
     ru=l=='ru';lst=21490 if ru else 229
-    k={x:K[x] for x in ('s2','card','crypto','ct','ctBad','doneT','close','req')};k.update(pay=T['pay'],note=T['note'],doneP=T['doneP'],send=T['send'],fail=T['fail'],tot=T['tot'],now=T['now'],rest=T['rest'],cryptoTxt=T['crypto'],num=T['num'],fresh=T['fresh'],lang=l)
+    k={x:K[x] for x in ('ct','ctBad','doneT','close','req')};k.update(pay=T['pay'],note=T['note'],doneP=T['doneP'],send=T['send'],fail=T['fail'],tot=T['tot'],now=T['now'],rest=T['rest'],num=T['num'],fresh=T['fresh'],lang=l)
     P=dict(full=int(full),dep=int(dep),list=lst,cur='₽' if ru else '$')
     s=s[:i]+R('checkout.js').strip().replace('__K__',json.dumps(k,ensure_ascii=False)).replace('__P__',json.dumps(P,ensure_ascii=False))+s[j:]
     s,n=re.subn(r'(data-plan="dep">.*?<b>[^<]*</b>)<em>[^<]*</em>',lambda m:m.group(1)+'<em>'+T['now'].lower()+'</em>' if l not in('de',) else m.group(1)+'<em>'+T['now']+'</em>',s,flags=re.S);assert n==1,n
@@ -161,3 +166,20 @@ for l in 'en ru de es fr it pt zh ja ko hi ar'.split():
     s=one(s,'<h1 class="word load" aria-label="Inner Ear"></h1>','<h1 style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">'+t+'</h1><div class="word load" aria-hidden="true"></div>')
     open(O+l+'/index.html','w').write(s)
 print('h1 ok')
+
+# the device as the owner describes it now: 55 g, on the back of a phone, held by a magnet
+F={'en':('Size about 45 × 25 × 9 mm, weight about 15 g','Fits the back of most phones, weight about 55 g','Wear it as a clip, on a magnet or on a cord','It holds on your phone with a magnet'),
+'ru':('Размер около 45 × 25 × 9 мм, вес около 15 г','Подходит на заднюю крышку большинства телефонов, вес около 55 г','Носится на клипсе, на магните или на шнурке','Держится на телефоне на магните'),
+'de':('Größe etwa 45 × 25 × 9 mm, Gewicht etwa 15 g','Passt auf die Rückseite der meisten Handys, Gewicht etwa 55 g','Tragbar als Clip, mit Magnet oder an einer Schnur','Hält mit einem Magneten am Handy'),
+'es':('Tamaño de unos 45 × 25 × 9 mm, peso de unos 15 g','Cabe en la parte trasera de la mayoría de los teléfonos, pesa unos 55 g','Se lleva con clip, con imán o colgado de un cordón','Se sujeta al teléfono con un imán'),
+'fr':('Taille d’environ 45 × 25 × 9 mm, poids d’environ 15 g','Tient au dos de la plupart des téléphones, poids d’environ 55 g','Se porte avec un clip, un aimant ou un cordon','Il se fixe au téléphone avec un aimant'),
+'it':('Dimensioni di circa 45 × 25 × 9 mm, peso di circa 15 g','Sta sul retro della maggior parte dei telefoni, peso di circa 55 g','Si indossa con clip, magnete o cordino','Si attacca al telefono con un magnete'),
+'pt':('Tamanho de cerca de 45 × 25 × 9 mm, peso de cerca de 15 g','Cabe na parte de trás da maioria dos celulares, peso de cerca de 55 g','Use com clipe, ímã ou cordão','Fica preso ao celular com um ímã'),
+'zh':('尺寸约 45 × 25 × 9 毫米，重量约 15 克','适合贴在大多数手机背面，重量约 55 克','可用夹子、磁吸或挂绳佩戴','用磁铁吸附在手机上'),
+'ja':('サイズ約 45 × 25 × 9 mm、重さ約 15 g','ほとんどのスマホの背面に収まるサイズ、重さ約 55 g','クリップ、マグネット、ストラップで身につけられます','マグネットでスマホに取り付けます'),
+'ko':('크기 약 45 × 25 × 9 mm, 무게 약 15 g','대부분의 휴대폰 뒷면에 맞는 크기, 무게 약 55 g','클립, 자석, 줄로 착용할 수 있습니다','자석으로 휴대폰에 붙입니다'),
+'hi':('आकार लगभग 45 × 25 × 9 मिमी, वज़न लगभग 15 ग्राम','ज़्यादातर फ़ोन के पीछे फ़िट होता है, वज़न लगभग 55 ग्राम','क्लिप, मैग्नेट या डोरी के साथ पहनें','यह मैग्नेट से फ़ोन पर टिकता है'),
+'ar':('المقاس نحو 45 × 25 × 9 مم، والوزن نحو 15 غ','يناسب ظهر معظم الهواتف، والوزن نحو 55 غ','يُثبَّت بمشبك أو مغناطيس أو حبل','يثبت على الهاتف بمغناطيس')}
+for l,(a,b,c,d) in F.items():
+    s=open(O+l+'/index.html').read();s=one(one(s,a,b),c,d);open(O+l+'/index.html','w').write(s)
+print('device ok')

@@ -149,9 +149,10 @@ async def checkout(b,size,path='en/'):
     for plan in('full','dep'):
         if await pg.get_attribute(f'[data-plan="{plan}"]','aria-checked')!='true':await pg.evaluate("p=>document.querySelector(`#co [data-plan=\"${p}\"]`).click()",plan)
         for q in(1,2,3):
-            for m in('card','crypto'):
-                await pg.evaluate("([q,m])=>{document.querySelector(`#co [data-qs=\"${q}\"]`).click();document.querySelector(`#co [data-cm=\"${m}\"]`).click()}",[q,m]);t=await pg.evaluate("[document.getElementById('coGo').textContent,document.getElementById('coSum').hidden,[...document.querySelectorAll('#coSum b')].map(b=>b.textContent)]")
+            for m in('card',):
+                await pg.evaluate("([q,m])=>{document.querySelector(`#co [data-qs=\"${q}\"]`).click()}",[q,m]);t=await pg.evaluate("[document.getElementById('coGo').textContent,document.getElementById('coSum').hidden,[...document.querySelectorAll('#coSum b')].map(b=>b.textContent)]")
                 now=calc(M[plan],m,q);tot=calc(M['list'],m,q);ok(n+f'{plan} {q} {m}',num(t[0])==now and (t[1] if plan=='full' else [num(x) for x in t[2]]==[tot,now,tot-now]),(t,now,tot))
+    ok(n+'no crypto anywhere',await pg.evaluate("!document.querySelector('[data-cm],[data-pm],#pay,#payp')&&!/bitcoin|usdt|\\bcrypto\\b|крипт/i.test(document.body.innerText)"))
     # wrong contacts
     for v in('','abc','a@b','123','++++++++'):
         await pg.fill('#coCt',v);await pg.click('#coGo');await pg.wait_for_timeout(60);ok(n+f'refuses "{v}"',await pg.inner_text('#coErr')!='' and not seen,(v,len(seen)))
@@ -164,7 +165,7 @@ async def checkout(b,size,path='en/'):
     mode['m']='slow';k=len(seen);await pg.evaluate("()=>{const g=document.getElementById('coGo');g.click();g.click();g.click()}");await pg.wait_for_timeout(1100)
     ok(n+'triple click, one request',len(seen)==k+1,len(seen)-k);ok(n+'success after the receipt',await pg.is_visible('#coDone') and 'test@example.org' in await pg.inner_text('#coDoneP'))
     ids={dict(p.split('=',1) for p in d.split('&'))['id'] for d in seen};R=rows()['Preorders'];ok(n+'one number, one row',len(ids)==1 and len(R)==2,(ids,R))
-    row=dict(zip(R[0],R[1])) if len(R)>1 else {};ok(n+'the row is right',row.get('plan')=='dep' and row.get('qty')==3 and row.get('pay')=='crypto' and row.get('now')==calc(M['dep'],'crypto',3) and row.get('total')==calc(M['list'],'crypto',3),row)
+    row=dict(zip(R[0],R[1])) if len(R)>1 else {};ok(n+'the row is right',row.get('plan')=='dep' and row.get('qty')==3 and row.get('pay')=='card' and row.get('now')==calc(M['dep'],'card',3) and row.get('total')==calc(M['list'],'card',3),row)
     ev=await pg.evaluate("(window.dataLayer||[]).map(e=>e.event)");ok(n+'events',ev.count('lead_saved')==1 and 'checkout_start' in ev and 'page_view' in ev and not any('urchase' in str(e) for e in ev),ev)
     await pg.click('#coDone .btn');await pg.wait_for_timeout(300);ok(n+'closes after success',not await pg.evaluate(vis))
     # the same order again, at once and after a reload, by another page and in another letter case: still one row; a changed order is a new row
@@ -172,7 +173,7 @@ async def checkout(b,size,path='en/'):
         await p.evaluate('openCheckout()');await p.wait_for_timeout(550);await p.evaluate(extra or '1');await p.fill('#coCt',mail);await p.click('#coGo');await p.wait_for_timeout(700);r=await p.is_visible('#coDone');await p.click('#coDone .btn') if r else None;await p.wait_for_timeout(300);return r
     keep=await pg.evaluate("(window.dataLayer||[]).filter(e=>e.event==='lead_saved').length")
     ok(n+'same order again: answered, one row',await order(pg) and len(rows()['Preorders'])==2,len(rows()['Preorders']));ok(n+'same order again: event not counted twice',await pg.evaluate("dataLayer.filter(e=>e.event==='lead_saved').length")==keep)
-    same="document.querySelector('#co [data-plan=dep]').click();document.querySelector('#co [data-qs=\"3\"]').click();document.querySelector('#co [data-cm=crypto]').click()"
+    same="document.querySelector('#co [data-plan=dep]').click();document.querySelector('#co [data-qs=\"3\"]').click()"
     await pg.reload();await pg.wait_for_timeout(1500);ok(n+'after a reload: one row',await order(pg,extra=same) and len(rows()['Preorders'])==2)
     ok(n+'after a reload: no new event',await pg.evaluate("dataLayer.filter(e=>e.event==='lead_saved').length")==0)
     other=await pg.context.new_page();await other.goto(U+('fr/' if path!='ru/' else 'ru/')+'?utm_source=x');await other.wait_for_timeout(1500);ok(n+'other tab, other page: one row',await order(other,'TEST@Example.org',same) and len(rows()['Preorders'])==2);await other.close()
@@ -207,7 +208,7 @@ async def buy(b):
                     await pg.wait_for_timeout(400)
                 for gap in(60,130,300):
                     await press(x,y);await pg.wait_for_timeout(gap);await press(x,y);await pg.wait_for_timeout(500)
-                    r=await pg.evaluate("[!document.getElementById('co').hidden,document.getElementById('coErr').textContent,...['[data-qs=\"1\"]','[data-cm=card]','[data-plan=full]'].map(q=>document.querySelector('#co '+q).getAttribute('aria-checked'))]");ok(n+k+f': double press {gap} ms changes nothing',r==[True,'','true','true','true'],r)
+                    r=await pg.evaluate("[!document.getElementById('co').hidden,document.getElementById('coErr').textContent,...['[data-qs=\"1\"]','[data-plan=full]'].map(q=>document.querySelector('#co '+q).getAttribute('aria-checked'))]");ok(n+k+f': double press {gap} ms changes nothing',r==[True,'','true','true'],r)
                     await pg.wait_for_timeout(500);await pg.keyboard.press('Escape');await pg.wait_for_timeout(500)
             ok(n+'buy: no page errors',not pg.errs,pg.errs[:2])
             if note:
@@ -291,11 +292,12 @@ async def langs(b,l):
     for size in('320','390','phone-side','768','1366'):
         pg=await page(b,l+'/',size);n=f'[{l} {size}] '
         nm=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#intro .half .word')][0].querySelectorAll('.ch');return[...c].map(e=>[e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('').replace(/\\s/g,'')}");ok(n+'the name reads INNER EAR',nm=='INNEREAR',nm)
+        wd=await pg.evaluate("()=>{const b=q=>document.querySelector(q).getBoundingClientRect(),m=b('#mail'),c=b('#copy'),s=b('.soc>div');return Math.abs(m.top-c.top)<m.height?[Math.min(m.left,c.left)-s.left,Math.max(m.right,c.right)-s.right].map(Math.abs):[0,0]}");ok(n+'links are as wide as the email line',max(wd)<=1.5,wd)
         ft=await pg.evaluate("[parseInt(document.querySelector('[data-i=h2]').textContent),document.querySelectorAll('#hears>li').length]");ok(n+'as many features as promised',ft[0]==ft[1],ft)
         fp=await pg.evaluate("()=>{const c=[...document.querySelectorAll('#fphr .pb .c')].filter(e=>/[a-z]/i.test(e.textContent));return[...c].map(e=>[Math.round(e.getBoundingClientRect().top/20),e.getBoundingClientRect().left,e.textContent]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('').toLowerCase()}");ok(n+'the last line is not reversed','raerenni' not in fp,fp)
         await move(pg,1);await pg.wait_for_timeout(1700)
         T=await pg.evaluate("document.body.innerText");ok(n+'no draft words',not any(w in T for w in('Prototype','prototype','On the live site','undefined','NaN','[object')))
-        ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight&&![...document.querySelectorAll('.soc')].some(e=>e.offsetHeight)"))
+        ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight"));sl=await pg.evaluate("[...document.querySelectorAll('.soc a')].filter(e=>e.offsetHeight).map(e=>e.href)");ok(n+'our pages in the networks',sl==['https://x.com/whytfnotinc','https://www.reddit.com/user/whytfnotinc/'],sl)
         if pg.w<=820:
             cut=set()
             for _ in range(10):
