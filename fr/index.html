@@ -511,7 +511,7 @@ form{display:flex;flex-direction:column;gap:18px}
   .ready .load .ch{transition:none}
   .bars i{animation:none;height:12px}
 }
-</style>
+</style><style>/* tall-final: Safari hides its bars and the screen grows by up to 90 px, the last scene grows with it */@supports (height:100dvh){#final{height:calc(100lvh + 60px)!important}#final .stage{height:100dvh!important}}html.dk,html.dk body,html.dk body::before{background:#0a0a0a!important}/* the smallest phones: long words of the titles fit too */@media (max-width:350px){main .head h2{font-size:23px!important}}</style>
 
 <div class="cur" id="cur" aria-hidden="true"></div>
 
@@ -697,7 +697,16 @@ form{display:flex;flex-direction:column;gap:18px}
 
 <div class="langfix mono" id="langfix"><span class="lsw "><button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Language">FR</button><ul><li><a href="../en/index.html?lang=en" hreflang="en" lang="en" data-l="en">English<span>en</span></a></li><li><a href="../ru/index.html?lang=ru" hreflang="ru" lang="ru" data-l="ru">Русский<span>ru</span></a></li><li><a href="../zh/index.html?lang=zh" hreflang="zh" lang="zh" data-l="zh">中文<span>zh</span></a></li><li><a href="../es/index.html?lang=es" hreflang="es" lang="es" data-l="es">Español<span>es</span></a></li><li><a href="../ar/index.html?lang=ar" hreflang="ar" lang="ar" data-l="ar">العربية<span>ar</span></a></li><li><a href="../hi/index.html?lang=hi" hreflang="hi" lang="hi" data-l="hi">हिन्दी<span>hi</span></a></li><li><a href="../fr/index.html?lang=fr" hreflang="fr" lang="fr" data-l="fr" aria-current="true">Français<span>fr</span></a></li><li><a href="../it/index.html?lang=it" hreflang="it" lang="it" data-l="it">Italiano<span>it</span></a></li><li><a href="../ko/index.html?lang=ko" hreflang="ko" lang="ko" data-l="ko">한국어<span>ko</span></a></li><li><a href="../ja/index.html?lang=ja" hreflang="ja" lang="ja" data-l="ja">日本語<span>ja</span></a></li><li><a href="../pt/index.html?lang=pt" hreflang="pt" lang="pt" data-l="pt">Português<span>pt</span></a></li><li><a href="../de/index.html?lang=de" hreflang="de" lang="de" data-l="de">Deutsch<span>de</span></a></li></ul></span></div>
 
-<script>
+<script>/* keep-place: turning the phone keeps the reader at the same words. The page gets shorter or longer, so the old scroll number would point to another place, often to the very end */(function(){
+var W=innerWidth,mis=0,at=null,till=0,T=[];
+function boxes(){return document.querySelectorAll("#intro,#final,main .block,main section,main section>*,main .txt>*,main .im-r")}
+function note(){var now=performance.now();if(now<till)return;/* Safari may report the scroll before the turn itself: wait, then accept the new width */if(innerWidth!==W){if(!mis){mis=now;setTimeout(note,700);return}if(now-mis<600)return;W=innerWidth}mis=0;var m=innerHeight*.4,best=null,h=1e9;[].forEach.call(boxes(),function(e){var r=e.getBoundingClientRect();if(r.height>0&&r.top<=m&&r.bottom>m&&r.height<h){best=e;h=r.height}});
+if(!best)return;var r=best.getBoundingClientRect(),s=best.closest("#intro,#final");at=s?{e:s,pin:s.getBoundingClientRect().top<=1}:{e:best,f:(m-r.top)/r.height}}
+function put(){/* right after the turn the page can be wider for a moment, the final width comes without an event */W=innerWidth;mis=0;if(!at||!document.contains(at.e))return;var r=at.e.getBoundingClientRect(),y;if(at.e.id==="intro")return;if(at.pin!==undefined){if(!at.pin)return;y=scrollY+r.top+1}else y=scrollY+r.top+at.f*r.height-innerHeight*.4;if(Math.abs(y-scrollY)>2)window.scrollTo({left:0,top:Math.max(0,y),behavior:"instant"})}
+var q=0;addEventListener("scroll",function(){if(!q)q=setTimeout(function(){q=0;note()},120)},{passive:true});
+addEventListener("resize",function(){if(innerWidth===W)return;W=innerWidth;till=performance.now()+1100;T.forEach(clearTimeout);put();/* the texts are fitted again in several steps after a turn */T=[60,220,420,700,1000].map(function(t){return setTimeout(put,t)});T.push(setTimeout(note,1150))});
+/* a finger or a wheel right after the turn: the visitor is in charge */["touchstart","wheel","keydown"].forEach(function(n){addEventListener(n,function(){if(till){till=0;T.forEach(clearTimeout)}},{passive:true})});setTimeout(note,600)})();
+</script><script>
 (function(){
 const IMG={FULL:"../img/cee3da2a537c.jpg",T1:"../img/64ef8d19f307.jpg",T2:"../img/ec39028dcfcb.jpg",T3:"../img/e320abf2c5d4.jpg",T4:"../img/c0a77911cb05.jpg",T5:"../img/a853bd35f52e.jpg",T6:"../img/5b9fd80837f5.jpg",T7:"../img/6e1baca5b9a7.jpg",T8:"../img/48149bca8bb3.jpg"};
 
@@ -924,7 +933,7 @@ function update(){
    else if(nav.style.transform){nav.style.transform="";requestAnimationFrame(()=>{nav.style.transition=""})}}
   foot.classList.toggle("show",F.e<.04);
   /* while a black scene fills the screen the page behind it is black too, so no light hairline can show at the screen edges */
-  {const ir=RR[0],dark=(fr.top<=1&&fr.bottom>=vh-1);if(dark!==window.__dk){window.__dk=dark;document.documentElement.style.background=dark?"#0a0a0a":""}}
+  {const ir=RR[0],dark=(fr.top<=1&&fr.bottom>=vh-1&&F.e>.5);if(dark!==window.__dk){window.__dk=dark;document.documentElement.classList.toggle("dk",dark);const tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=dark?"#0a0a0a":"#ffffff"}}
 }
 window.addEventListener("resize",()=>{splits.forEach(x=>x._t=undefined);measure();update()});if(window.ResizeObserver)new ResizeObserver(()=>{splits.forEach(x=>x._t=undefined);wake()}).observe(document.body);
 (document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>{measure();update()});
@@ -1365,7 +1374,7 @@ function isOpen(b){return b.getAttribute("aria-expanded")==="true"}
 document.addEventListener("pointerover",function(e){if(e.pointerType!=="mouse")return;var b=e.target.closest&&e.target.closest(".why");if(b&&!isOpen(b)){b.__hv=1;b.click()}},true);
 document.addEventListener("pointerout",function(e){if(e.pointerType!=="mouse")return;var b=e.target.closest&&e.target.closest(".why");if(!b)return;if(e.relatedTarget&&b.contains(e.relatedTarget))return;if(isOpen(b)){b.__hv=1;b.click()}},true);
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".why");if(!b)return;if(b.__hv){b.__hv=0;return}if(lastType==="mouse"||(e.pointerType==="mouse")){e.stopImmediatePropagation();e.preventDefault()}},true)})();</script><script>/* bb-note-phone: on phones the note under "Buy now" runs exactly from its left edge to its right edge: the font size is picked so the lines nearly fill the width, then each line gets a touch of letter spacing to close the rest */(function(){var n=document.querySelector(".bb-note");if(!n)return;var H=n.innerHTML;
-function wrapWords(){var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[],x;while(x=w.nextNode())a.push(x);a.forEach(function(t){var parts=t.textContent.split(/(\s+)/);var f=document.createDocumentFragment();parts.forEach(function(s){if(!s)return;if(/^\s+$/.test(s))f.appendChild(document.createTextNode(s));else{var sp=document.createElement("span");sp.className="nw";sp.textContent=s;f.appendChild(sp)}});t.parentNode.replaceChild(f,t)})}
+function wrapWords(){var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[],x;while(x=w.nextNode())a.push(x);a.forEach(function(t){var parts=/[\u3040-\u30ff\u3400-\u9fff]/.test(t.textContent)?t.textContent.match(/\s+|(?:[A-Za-z0-9]+|[^\s])[、。，！？：；）」』ーっゃゅょッャュョ]*/g):t.textContent.split(/(\s+)/);var f=document.createDocumentFragment();parts.forEach(function(s){if(!s)return;if(/^\s+$/.test(s))f.appendChild(document.createTextNode(s));else{var sp=document.createElement("span");sp.className="nw";sp.textContent=s;f.appendChild(sp)}});t.parentNode.replaceChild(f,t)})}
 function f(){n.innerHTML=H;n.style.removeProperty("font-size");n.classList.remove("nfit");if(innerWidth>820){n.style.setProperty("white-space","normal","important");n.style.setProperty("text-wrap","balance","important")}n.style.setProperty("text-align","left","important");n.style.setProperty("text-align-last","left","important");var W=n.clientWidth,best=null;
 for(var s=14;s<=(innerWidth>820?24:19)+.01;s+=.25){n.style.setProperty("font-size",s+"px","important");var r=document.createRange();r.selectNodeContents(n);var rs=[].slice.call(r.getClientRects()),R=n.getBoundingClientRect(),by={};rs.forEach(function(q){var k=Math.round(q.bottom);by[k]=Math.max(by[k]||0,q.right)});var m=0;Object.keys(by).forEach(function(k){m=Math.max(m,R.right-by[k])});if(!best||m<best[0]-.5)best=[m,s]}
 n.style.setProperty("font-size",best[1]+"px","important");wrapWords();var kids=[].slice.call(n.childNodes),lines=[],cur=null,top=null;
@@ -1389,7 +1398,7 @@ var q=[],recent=[];function next(){if(!q.length)q=shuffle(pool.slice());var x=q.
 var Y=[[306,150],[346,412],[306,205],[346,392],[306,170],[346,425],[306,190],[346,400]],D=8.21,box=document.createElement("div");box.className="fwl";box.setAttribute("aria-hidden","true");
 var els=Y.map(function(y,i){var e=document.createElement("span");e.dir="auto";e.textContent=next();e.style.animationDelay=(i*D/Y.length).toFixed(2)+"s";e.addEventListener("animationiteration",function(){e.textContent=next()});box.appendChild(e);return e});wrap.insertBefore(box,sv);
 /* where a point of the drawing is on the screen. Counted from the box of the drawing: Safari's own answer (getScreenCTM) forgets the CSS scale of the picture and everything lands beside its place */
-function mat(el){var sv=el.ownerSVGElement||el,r=sv.getBoundingClientRect(),v=sv.viewBox.baseVal,m=new DOMMatrix(),n=el,L=[];if(!r.width)return null;for(;n&&n!==sv;n=n.parentNode){var t=n.transform&&n.transform.baseVal.consolidate();if(t)L.unshift(t.matrix)}
+function mat(el){/* after a turn the lines are drawn anew, the old pieces are no longer in the page */if(!el.isConnected||!(el.ownerSVGElement||el).viewBox)return null;var sv=el.ownerSVGElement||el,r=sv.getBoundingClientRect(),v=sv.viewBox.baseVal,m=new DOMMatrix(),n=el,L=[];if(!r.width)return null;for(;n&&n!==sv;n=n.parentNode){var t=n.transform&&n.transform.baseVal.consolidate();if(t)L.unshift(t.matrix)}
 if(v&&v.width){var s=Math.min(r.width/v.width,r.height/v.height);m=new DOMMatrix([s,0,0,s,r.left+(r.width-v.width*s)/2-v.x*s,r.top+(r.height-v.height*s)/2-v.y*s])}else m=new DOMMatrix([1,0,0,1,r.left,r.top]);
 L.forEach(function(q){m=m.multiply(new DOMMatrix([q.a,q.b,q.c,q.d,q.e,q.f]))});return m}
 var last="";function place(){var m=mat(sv),r=wrap.getBoundingClientRect();if(!m||!r.width)return;var ph=innerWidth<=820,k=[m.a,m.e-r.left,m.f-r.top].map(function(v){return v.toFixed(2)}).join();if(k===last)return;last=k;box.style.fontSize=Math.max(12,Math.min(17,(ph?26:16)*m.a)).toFixed(1)+"px";
