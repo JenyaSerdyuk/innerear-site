@@ -1300,7 +1300,7 @@ window.ieSend=function(data){var u=utm(),o={},ref="";try{ref=localStorage.getIte
   box.innerHTML=`<div class="co-bg" data-close></div><div class="co-card" tabindex="-1">
    <div class="co-top"><b id="coT">${K.pay}</b><button type="button" class="co-x" data-close aria-label="${K.close}">×</button></div>
    <form class="co-step" id="coF1" novalidate>
-    <div class="co-g co-ct"><label class="co-f w"><span>${K.ct}</span><input id="coCt" name="contact" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" required aria-describedby="coErr"><em id="coErr" role="alert"></em></label></div>
+    <div class="co-g co-ct"><label class="co-f w"><span>${K.ct}</span><input id="coCt" name="contact" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required aria-describedby="coErr"><em id="coErr" role="alert"></em></label></div>
     <div class="co-act"><p class="co-sum" id="coSum" hidden></p><button class="btn" type="submit" id="coGo"></button></div>
     <p class="co-proto">${K.note}<br>Se envía unos 2 meses después de que el lote 001 esté totalmente financiado</p></form>
    <div class="co-step co-done" id="coDone" hidden><span class="ck" aria-hidden="true">✓</span><b style="font-size:22px;color:var(--ink);font-weight:500">${K.doneT}</b><p id="coDoneP"></p><p id="coNum"></p><button type="button" class="btn" data-close>${K.close}</button><button type="button" id="coNew" hidden>${K.fresh}</button></div>
@@ -1350,7 +1350,7 @@ window.ieSend=function(data){var u=utm(),o={},ref="";try{ref=localStorage.getIte
   document.addEventListener("click",e=>{const a=e.target.closest('a[href="#reserve"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();window.ieTrack("preorder_click");open(a)},true);
   document.addEventListener("submit",e=>{if(e.target.id!=="form")return;e.preventDefault();e.stopImmediatePropagation();window.ieTrack("preorder_click");open(e.submitter||e.target)},true);
   upd();
-  /* Buy pressed before this script was ready */window.__buyReady=1;if(window.__buyEarly)setTimeout(()=>open(),0);
+  /* Buy pressed before this script was ready */window.__buyReady=1;if(window.__buyEarly)setTimeout(()=>{window.ieTrack("preorder_click");open()},0);
   /* offer pages A and B link to ?offer=a#reserve: the window opens at once */if(location.hash==="#reserve"&&vq)addEventListener("load",()=>setTimeout(()=>open(),60),{once:true});
   /* funnel: page, product seen, demo touched */
   window.ieTrack("page_view");{const r=document.querySelector("#reserve .bcard");if(r&&window.IntersectionObserver){const io=new IntersectionObserver(x=>{if(x.some(y=>y.isIntersecting)){io.disconnect();window.ieTrack("view_product")}},{threshold:.4});io.observe(r)}}
