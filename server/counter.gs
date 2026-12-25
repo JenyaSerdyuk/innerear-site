@@ -18,7 +18,11 @@ function doPost(e) {
     var c = CacheService.getScriptCache(), k = 'm' + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0) + 1; c.put(k, String(n), 120);
     if (n > PER_MINUTE) return say('busy');
     var now = new Date();
-    SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG).appendRow([now, Utilities.formatDate(now, 'America/New_York', 'yyyy-MM-dd EEE')].concat(r));
+    /* one at a time: without the lock rows written at the same moment replace each other (7 of 25 were left) */
+    var lock = LockService.getScriptLock(); lock.waitLock(25000);
+    try {
+      SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG).appendRow([now, Utilities.formatDate(now, 'America/New_York', 'yyyy-MM-dd EEE')].concat(r)); SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
     return say('ok');
   } catch (err) { return say('no'); }
 }
@@ -27,6 +31,7 @@ function say(t) { return ContentService.createTextOutput(t); }
 
 function setup() {
   var b = SpreadsheetApp.getActiveSpreadsheet(), l = b.getSheetByName(LOG) || b.insertSheet(LOG), s = b.getSheetByName(SUM) || b.insertSheet(SUM, 0);
+  b.setSpreadsheetLocale('en_US'); /* in a Russian table the formulas below are not read: it wants ; between the arguments */
   b.rename('Inner Ear clicks'); b.getSheets().forEach(function (x) { if (x.getName() !== LOG && x.getName() !== SUM && !x.getLastRow()) b.deleteSheet(x); });
   if (!l.getLastRow()) { l.appendRow(['Time', 'Day (New York)', 'Visit', 'Step', 'Source', 'Campaign', 'Ad', 'Device', 'Page']); l.setFrozenRows(1); l.getRange('B:I').setNumberFormat('@'); }
   s.clear();
@@ -39,6 +44,11 @@ function setup() {
   s.getRange('C2:C7').setNumberFormat('0.0%'); s.getRange('H:I').setNumberFormat('0.0%');
   ['A1:C1', 'A10:I10', 'A46:I46', 'A82:I82', 'A118:I118'].forEach(function (a) { s.getRange(a).setFontWeight('bold'); });
   s.setColumnWidth(1, 220);
+}
+/* takes away the rows of our own checks: the source starts with TEST */
+function removeTests() {
+  var l = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG), v = l.getDataRange().getValues();
+  for (var i = v.length - 1; i > 0; i--) if (/^TEST/.test(v[i][4])) l.deleteRow(i + 1);
 }
 /* one table: the list builds itself, every number is counted from the log */
 function table(s, top, title, col) {

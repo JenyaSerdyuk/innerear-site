@@ -74,6 +74,6 @@ assert 'legal/en' not in s
 i=s.index('</head>');s=s[:i]+'<noscript><style>#intro,#final,#life,#onlyme,#hears{display:none!important}.rv{opacity:1!important;transform:none!important}.ns{padding:24px;text-align:center}</style></noscript>'+s[i:]
 i=s.index('<main>');s=s[:i]+'<noscript><p class="ns">Turn on JavaScript to see the demo and press Buy, or write to hello@innerear.ai</p></noscript>'+s[i:]
 # the step counter stands right after the script that defines ieTrack, before the order window uses it
-COUNT=''   # address of the web app of server/counter.gs
+COUNT='https://script.google.com/macros/s/AKfycbwOfeee0prfcyTXFVKZk9U_v0eokyCUMgWUd4XoXbyAxbskvWX_GqiBm7RYyQp3yPUm/exec'   # web app of server/counter.gs, version 1 of 25.12.2026
 c=open('/home/claude/fix/counter.js').read().replace('__COUNT__',COUNT);i=s.index('/* checkout window: plan');j=s.rindex('<script>',0,i);s=s[:j]+'<script>'+c+'</script>'+s[j:]
 open(OUT,'w').write(s)
