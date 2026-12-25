@@ -203,11 +203,16 @@ print('refund ok')
 
 # real iPhone Safari: the last scene is as tall as the screen when the bars are hidden; the bars take the colour of the dark scene; a turn of the phone keeps the place
 KEEP=open('/home/claude/fix/keep.js').read()
-SCN='<style>/* tall-final: Safari hides its bars and the screen grows by up to 90 px, the last scene grows with it */@supports (height:100dvh){#final{height:calc(100lvh + 60px)!important}#final .stage{height:100dvh!important}}html.dk,html.dk body,html.dk body::before{background:#0a0a0a!important}/* the smallest phones: long words of the titles fit too */@media (max-width:350px){main .head h2{font-size:23px!important}}</style>'
+SCN='<style>/* tall-final: Safari hides its bars and the screen grows by up to 90 px, the last scene grows with it */@supports (height:100dvh){#final{height:calc(100lvh + 60px)!important}#final .stage{height:100dvh!important}}html.dk,html.dk body,html.dk body::before{background:#0a0a0a!important}/* the place for two digits is always kept, so a card never changes its height when 9 becomes 10 */.fcard .fc-n{min-width:1.17em;text-align:end}/* the smallest phones: long words of the titles fit too */@media (max-width:350px){main .head h2{font-size:23px!important}}</style>'
 for p in ['index.html']+[f'{l}/index.html' for l in SH]:
     s=open(O+p).read()
     s=one(s,'dark=(fr.top<=1&&fr.bottom>=vh-1);if(dark!==window.__dk){window.__dk=dark;document.documentElement.style.background=dark?"#0a0a0a":""}','dark=(fr.top<=1&&fr.bottom>=vh-1&&F.e>.5);if(dark!==window.__dk){window.__dk=dark;document.documentElement.classList.toggle("dk",dark);const tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=dark?"#0a0a0a":"#ffffff"}')
     i=s.rindex('</style>',0,s.index('<main'))+8;s=s[:i]+SCN+s[i:]
+    # the first scene: the rest of a trackpad movement is swallowed after the opening, a new stronger movement scrolls at once
+    s=one(s,'let pendKey="",lkLast=0,lkAbs=0;','let pendKey="",lkLast=0,lkAbs=0,lkNew=false,lkSame=false;')
+    s=one(s,'fresh=now-lkLast>250||a>lkAbs*1.3;','fresh=now-lkLast>250||a>lkAbs*1.3;if(a>15&&a>lkAbs*1.6&&now-(window.__openAt||0)>500)lkNew=true;lkSame=a>=80&&a===lkAbs;')
+    s=one(s,'needQuiet=true;window.__openAt=performance.now()','needQuiet=true;lkNew=false;window.__openAt=performance.now()')
+    s=one(s,'now-window.__openAt<(coarse?250:0)','now-window.__openAt<(coarse?250:!lkNew&&now-lkLast<140?(lkSame?500:1800):0)')
     # the last scene opens first, the page moves after it
     s=one(s,'/* swipe-open (phones): at the very top',open('/home/claude/fix/finalup.js').read()+'/* swipe-open (phones): at the very top')
     s=one(s,'f("touchmove",swMove,{passive:false,capture:true})','f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true})')
