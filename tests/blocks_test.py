@@ -20,9 +20,9 @@ async def main():
             ok(n+'same width as the rest',all(abs(x)<1.5 for f in r['frames'] for x in f),r['frames']);ok(n+'nothing sticks out',not r['o'] and r['ov']<=0 and not r['num'],r)
             ok(n+'counts not started above',await pg.evaluate("!document.querySelector('.imp').classList.contains('on')"))
             ok(n+'framed blocks are never empty',await pg.evaluate("[...document.querySelectorAll('.bx,.bx *,#letter .txt *,.imp *')].every(e=>getComputedStyle(e).opacity==='1'||e.closest('#letter.rv')===document.getElementById('letter'))"))
-            ok(n+'the example agrees with the demo (one year: 52-70% better)',await pg.evaluate("[...document.querySelectorAll('.im-c.g b')].every(e=>{const k=100*(1-e.dataset.b/e.dataset.a);return k>=52&&k<=71})"))
+            ok(n+'red is high, green is low, all in percent',await pg.evaluate("[...document.querySelectorAll('.im-c.g b')].every(e=>{return e.dataset.a>=60&&e.dataset.b<=30&&e.dataset.u==='%'})"))
             await pg.evaluate("document.querySelector('.im-g').scrollIntoView({block:'center'})");await pg.wait_for_timeout(2300)
-            ok(n+'counts end right',await pg.evaluate("[...document.querySelectorAll('.im-c.g b')].map(e=>e.textContent).join()==='3,5,31%,2,52'"))
+            ok(n+'counts end right',await pg.evaluate("[...document.querySelectorAll('.im-c.g b')].map(e=>e.textContent).join()==='20%,25%,20%,15%,30%'"))
             if w in(390,1440):await pg.evaluate("document.querySelector('.im-a').scrollIntoView({block:'end'})");await pg.wait_for_timeout(500);await pg.screenshot(path=f'/tmp/r_{w}_m.png')
             for s in('.bx .btn','.im-a .btn'):
                 await pg.evaluate("s=>document.querySelector(s).scrollIntoView({block:'center'})",s);await pg.wait_for_timeout(500);await pg.click(s);await pg.wait_for_timeout(400);ok(n+s+' opens the order',await pg.evaluate("!document.getElementById('co').hidden"));await pg.keyboard.press('Escape');await pg.wait_for_timeout(700);ok(n+s+' closes',await pg.evaluate("document.getElementById('co').hidden"))
