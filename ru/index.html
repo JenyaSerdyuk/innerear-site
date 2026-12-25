@@ -842,12 +842,22 @@ function lockScroll(on,align){if(on===locked)return;locked=on;lockY=scrollY;if(o
 let pendKey="",lkLast=0,lkAbs=0;
 const turnBack=dy=>{const I=splits&&splits[0];if(!I||!I.moving)return;if(dy<0&&lockY>8)lockY=0;else if(dy>0&&lockY<=8)lockY=12;else return;scrollTo(0,lockY)};
 const stopEv=e=>{if(!locked)return;if(e.cancelable)e.preventDefault();if(e.type!=="wheel"||coarse)return;const now=performance.now(),a=Math.abs(e.deltaY),fresh=now-lkLast>250||a>lkAbs*1.3;lkLast=now;lkAbs=a;if(fresh)turnBack(e.deltaY)};
+/* final-up: a pull up on the closed last scene only opens it. The page is held until the curtains are apart and the movement has ended, the next movement scrolls */
+const FU={on:false,touch:false,hold:false,y:0,w:0,at:0};
+const fuShut=()=>{const F=splits&&splits[1];return!!F&&F.tgt===1&&!window.__jump&&F.sec.getBoundingClientRect().top<=2&&!document.querySelector("#co:not([hidden])")};
+const fuGo=()=>{const F=splits[1];F.tgt=0;F.arr=0;F.ready=false;F.rev=1;FU.on=true;FU.at=0;if(window.__finalShow)window.__finalShow();wake()};
+const fuMove=e=>{if(!FU.hold||!e.touches||e.touches.length!==1)return;if(e.cancelable)e.preventDefault();const y=e.touches[0].clientY;if(FU.on)return;FU.y=Math.min(FU.y,y);if(y-FU.y>=12&&fuShut())fuGo()};
+const fuWheel=e=>{if(e.ctrlKey)return;if(!FU.on&&(e.deltaY>=0||!fuShut()))return;if(e.cancelable)e.preventDefault();FU.w=performance.now();if(!FU.on)fuGo()};
+addEventListener("touchstart",e=>{FU.touch=true;FU.y=e.touches[0].clientY;FU.hold=e.touches.length===1&&(FU.on||fuShut())},{passive:true,capture:true});
+["touchend","touchcancel"].forEach(n=>addEventListener(n,e=>{if(e.touches&&e.touches.length)return;FU.touch=FU.hold=false;if(FU.on)wake()},{passive:true,capture:true}));
+addEventListener("keydown",e=>{const up=["ArrowUp","PageUp","Home"].includes(e.key)||e.key===" "&&e.shiftKey;if(!up||e.target.closest&&e.target.closest("input,textarea,select"+(e.key===" "?",button,a":"")))return;if(!FU.on&&!fuShut())return;e.preventDefault();e.stopImmediatePropagation();if(!FU.on)fuGo();if(e.key==="Home")pendKey="Home"},true);
+const fuTick=now=>{if(!FU.on)return;const F=splits[1];awake=now+1400;if(F.tgt===1||window.__jump){FU.on=false;return}if(F.moving||F.anim>.002){FU.at=0;return}if(!FU.at)FU.at=now;if(now-FU.at>3000||!FU.touch&&(now-FU.w>140||now-FU.at>700))FU.on=false};
 /* swipe-open (phones): at the very top with the curtains closed a swipe up of 30 px opens them, the page itself does not move */
 let sw0=null,swHold=false;addEventListener("touchstart",e=>{sw0=e.touches&&e.touches[0]?e.touches[0].clientY:null;swHold=coarse&&scrollY<=8&&!window.__iO},{passive:true,capture:true});
 const swMove=e=>{if(!swHold||sw0===null||!e.touches||!e.touches[0])return;if(e.cancelable)e.preventDefault();if(sw0-e.touches[0].clientY>=30){window.__iO=1;wake()}};
 addEventListener("touchend",()=>{swHold=false;sw0=null},{passive:true,capture:true});
 /* the listeners that may stop a scroll exist only near the two scenes; everywhere else the browser scrolls without asking the page */
-let armed=false;const arm=on=>{if(on===armed)return;armed=on;const f=on?addEventListener:removeEventListener,o={passive:false};f("wheel",stopEv,o);f("touchmove",stopEv,o);f("touchmove",swMove,{passive:false,capture:true})};
+let armed=false;const arm=on=>{if(on===armed)return;armed=on;const f=on?addEventListener:removeEventListener,o={passive:false};f("wheel",stopEv,o);f("touchmove",stopEv,o);f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true})};
 addEventListener("keydown",e=>{const I=splits[0];if(!locked&&I&&scrollY<=8&&(I.anim||0)<.99&&["End","PageDown"," "].includes(e.key)&&!/^(INPUT|TEXTAREA|BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();pendKey=e.key==="End"?"End":"";window.__iO=1;scrollTo(0,12);wake();return}if(locked&&["ArrowDown","ArrowUp","PageDown","PageUp"," ","Home","End"].includes(e.key)&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();if(["End","Home","PageDown"," "].includes(e.key))pendKey=e.key}});
 addEventListener("scroll",()=>{if(locked&&Math.abs(scrollY-lockY)>1)scrollTo(0,lockY)},{passive:true});
 /* one clock for all scenes: it runs while something moves and sleeps when the page is at rest */
@@ -874,7 +884,7 @@ function update(){
       if(!s.tgt&&r.top<=.5){const q=now-(window.__inAt||0);if(!s.arr){s.arr=now;s.ready=false}if(!s.ready&&now-s.arr>450){s.ready=true;s.readyAt=now}
         if(s.ready&&(window.__inAt||0)>s.readyAt&&window.__inDir>0){s.tgt=1;s.closeAt=now;s.rev=0}}
       else if(!s.tgt&&r.top>vh*.05){s.arr=0;s.ready=false}
-      if(s.tgt&&dir<0&&r.top>-40&&window.__inDir<0&&(window.__inAt||0)>(s.closeAt||0)){s.tgt=0;s.arr=0;s.ready=false;s.rev=1;window.__finalShow&&window.__finalShow()}}   /* opens again only on a real movement up, not when the page settles after closing */
+      if(s.tgt&&dir<0&&r.top>-40&&window.__inDir<0&&(window.__inAt||0)>(s.closeAt||0))fuGo()}   /* opens again only on a real movement up, not when the page settles after closing */
     /* pull-close: on phones an open first scene closes only on a deliberate pull down at the very top (finger moved 110 px or more), not on a small accidental swipe *//* swipe-open: on phones the first scene opens from the swipe itself while the page stays at the very top, so the browser never scrolls, snaps back or moves its bars during the opening */const target=s.final?s.tgt:window.__resume?(coarse&&(window.__iO=1),1):(coarse?(scrollY>8?(window.__iO=1):(window.__iO&&window.__pull?(window.__iO=0):(window.__iO?1:0))):(scrollY>8?1:0));
     if(s.anim===undefined)s.anim=window.__resume&&!s.final?1:0;
     /* far jump (scrollbar, End): the first screen is already behind, nothing to play or hold */if(!s.final&&target&&scrollY>vh*.6)s.anim=1;
@@ -909,7 +919,7 @@ function update(){
   if(window.__jump){lockScroll(false)}else{const fr0=RR[1].top;const justOpen=!!window.__openAt&&now-window.__openAt<(coarse?250:0)&&I.anim>.99&&RR[0].bottom>vh*.9;   /* the phrase and the picture get 1.2 s to appear before the page can move on */
   {const live=I.anim>.9&&RR[0].bottom>0;if(live!==window.__liveNow){window.__liveNow=live;window.__introLive&&window.__introLive(live)}}
   arm(locked||scrollY<=vh*.5||fr0<vh*1.5);
-  lockScroll(!!(I.moving||(F.moving&&F.tgt)||justOpen),F.moving&&F.tgt&&fr0>0&&fr0<vh*.25?fr0:0);/* closing: the page stands exactly at the top */if(locked&&I.moving&&!coarse&&lockY>0&&lockY<=8){lockY=0;scrollTo(0,0)}}
+  fuTick(now);lockScroll(!!(I.moving||(F.moving&&F.tgt)||justOpen||FU.on),FU.on?(fr0<vh*.25?fr0+1:0):F.moving&&F.tgt&&fr0>0&&fr0<vh*.25?fr0:0);/* closing: the page stands exactly at the top */if(locked&&I.moving&&!coarse&&lockY>0&&lockY<=8){lockY=0;scrollTo(0,0)}}
   const fr=RR[1];
   {const end=fr.top<vh*.5;if(end!==window.__atEnd){window.__atEnd=end;document.documentElement.classList.toggle("at-end",end)}}
   nav.classList.toggle("show",I.anim>=.98&&RR[0].bottom<=64&&fr.top>vh*.5);const lf=document.getElementById("langfix");if(lf)lf.classList.toggle("hide",nav.classList.contains("show"));

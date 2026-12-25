@@ -11,6 +11,7 @@ L={'en':dict(
  talk='Any questions?',menu='Menu',
  # a temporary letter, the founder will write his own
  lt=['Hi, I’m Eugene, founder of <a href="https://whytfnot.studio" target="_blank" rel="noopener">WHY TF NOT</a>','We chose this and <a id="ltTime" href="https://time.whytfnot.studio/?utm_source=innerear&amp;utm_medium=site&amp;utm_campaign=letter" target="_blank" rel="noopener">one more project</a> for the first launch of our studio, because <b>we sincerely believe that people need it</b>','We wanted Inner Ear ourselves: <b>a small thing that hears what we miss and helps us talk better with the people we love</b>','The main work is done. Now it’s your turn: <b>your pre-order decides whether it goes into production</b>','Join at the start and you become <b>a golden member of our team</b>, with a lower price, bonuses and our events. Change your mind before we ship, and we refund you in full'],
+ sg='Eugene, founder',sp='Open the photo',sc='Close',sup='For supporting and helping us at the start, you get a discount and a bonus:',
  faq='Quick answers',ih='What can change in a year',ib='Before',ia='After 1 year',
  # one year of the demo above says 52-70% better: the numbers here stay inside that range
  rows=[('Conflicts',9,3,'','you always do this','This upset me today'),('Psychological patterns',11,5,'','it’s my fault','That wasn’t on me'),('Stress',68,31,'%','I’m so tired','I need a short break'),('Gaslighting',5,2,'','I never said that','Let’s check the record'),('Filler words',128,52,'','basically, you know…','My point is simple')],
@@ -28,10 +29,25 @@ CSS='''<style>/* r3 */
 .bx-t p{margin:0;font-size:clamp(16px,1.25vw,19px);line-height:1.5;color:var(--text)}.bx .heart{color:#e0281b}
 .bx .btn{width:100%;justify-content:center;background:#1f9d55!important;color:#fff!important;border-color:#1f9d55!important;font-weight:600;min-height:64px;font-size:18px;box-shadow:0 8px 22px rgba(31,157,85,.28)}
 .bx .btn:hover{background:#17844a!important}
-.bx.rv,.bx .rv,.imp.rv,.imp .rv,#letter .rv{opacity:1!important;transform:none!important;transition:none!important}
-#letter.block{border:2px solid var(--ink);padding:clamp(28px,4.4vw,64px);margin-block:var(--pad)}
+.bx.rv,.bx .rv,.imp.rv,.imp .rv,.lt.rv,.lt .rv{opacity:1!important;transform:none!important;transition:none!important}
+.lt{border:2px solid var(--ink);margin-block:var(--pad)}
 #letter+.block{border-top:0;padding-top:0}
-#letter .txt a{color:inherit}#letter .sg{font-weight:600;color:var(--ink)}
+.lt h2{margin:0;font-size:inherit;font-weight:inherit;line-height:inherit}
+.lt h2 button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;padding:clamp(24px,3vw,44px) clamp(28px,4.4vw,64px);cursor:pointer;font-size:clamp(26px,3.1vw,46px);line-height:1.1;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.lt h2 button:focus-visible,.lt-s button:focus-visible{outline:2px solid #1f9d55;outline-offset:3px}
+.lt h2 svg{flex:none;width:clamp(22px,2vw,30px);height:clamp(22px,2vw,30px);fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .4s cubic-bezier(.2,.7,.1,1)}
+.lt.on h2 svg{transform:rotate(45deg)}
+.lt-w{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .5s cubic-bezier(.2,.7,.1,1),visibility 0s .5s}
+.lt.on .lt-w{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .5s cubic-bezier(.2,.7,.1,1),visibility 0s}
+.lt-i{min-height:0;overflow:hidden}
+.lt-t{display:grid;gap:1.1em;padding:0 clamp(28px,4.4vw,64px) clamp(28px,4.4vw,64px);font-size:clamp(16px,1.25vw,19px);line-height:1.55;color:var(--text)}
+.lt-t p{margin:0}.lt-t p a{color:inherit}.lt-t b{color:var(--ink)}
+.lt-s{display:flex;align-items:flex-end;gap:14px;margin-top:.5em}.lt-s b{font-weight:500;line-height:1;margin-bottom:-.13em}
+.lt-s button{all:unset;display:block;width:96px;height:64px;flex:none;cursor:zoom-in}.lt-s img{display:block;width:100%;height:100%}
+.lt-b{position:fixed;inset:0;z-index:9000;background:rgba(10,10,10,.92);display:grid;place-items:center;padding:20px;cursor:zoom-out;opacity:0;transition:opacity .2s}.lt-b[hidden]{display:none}.lt-b.on{opacity:1}
+.lt-b img{display:block;max-width:min(1290px,calc(100vw - 40px));max-height:calc(100dvh - 120px);width:auto;height:auto}
+.lt-b button{all:unset;position:absolute;top:max(16px,env(safe-area-inset-top,0px));inset-inline-end:16px;width:44px;height:44px;box-sizing:border-box;border:1px solid rgba(255,255,255,.5);border-radius:50%;color:#fff;display:grid;place-items:center;cursor:pointer}.lt-b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}.lt-b button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bcard .bc-t{margin:0 0 1em}#form .bcard .whyus{margin:0 0 26px}
 .imp{border-top:1px solid var(--line);padding-block:clamp(48px,5.4vw,88px)}
 .imp h2{text-align:center;margin:0 0 clamp(28px,4vw,56px);font-size:clamp(34px,4.6vw,68px);line-height:1.05;text-wrap:balance}
 .im-g{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);column-gap:clamp(16px,3vw,48px);align-items:center}
@@ -58,17 +74,20 @@ CSS='''<style>/* r3 */
 #foot .fm-l a{margin:0!important;padding:14px 16px;color:var(--ink);white-space:nowrap}#foot .fm-l a+a{border-top:1px solid var(--line)}#foot .fm-l a::after{content:none}#foot .fm-l a:hover{background:#f4f4f2}
 @media (max-width:820px){
 .bx{grid-template-columns:1fr}.bx-i{padding:28px}.bx-i img{height:clamp(260px,74vw,340px)}.bx-t{padding:26px 20px 22px}
-#letter.block{padding:26px 20px}
+.lt h2 button{padding:22px 20px;font-size:26px}.lt-t{padding:0 20px 24px}
 .im-g{grid-template-columns:1fr 1fr;column-gap:14px}.im-h span:first-child{display:none}.im-n{grid-column:1/-1;margin-bottom:10px}
 .im-c{flex-direction:column;align-items:flex-start;gap:4px}.im-c b{font-size:52px}.im-c span{font-size:15px}
 .im-a{flex-direction:column;align-items:stretch;text-align:center}.im-a .btn{width:100%}
 }
-@media (prefers-reduced-motion:reduce){.im-l i,.im-c b{transition:none}}
+@media (prefers-reduced-motion:reduce){.im-l i,.im-c b,.lt-w,.lt.on .lt-w,.lt h2 svg,.lt-b{transition:none}}
 </style>'''
 JS='''<script>/* r3: the monthly example counts down once when it comes into view; the menu of the last screen */(function(){
 var im=document.querySelector(".imp");if(im){var nums=[].slice.call(im.querySelectorAll(".im-c.g b")),still=matchMedia("(prefers-reduced-motion:reduce)").matches,run=function(){im.classList.add("on");if(still)return;var t0=performance.now();(function f(t){var k=Math.min(1,Math.max(0,(t-t0)/1500)),e=1-Math.pow(1-k,3);nums.forEach(function(n){n.textContent=Math.round(+n.dataset.a+(n.dataset.b-n.dataset.a)*e)+n.dataset.u});if(k<1)requestAnimationFrame(f)})(t0)};
 if(!("IntersectionObserver" in window)||still)run();else{nums.forEach(function(n){n.textContent=n.dataset.a+n.dataset.u});var io=new IntersectionObserver(function(e){if(e.some(function(x){return x.isIntersecting})){io.disconnect();run()}},{rootMargin:"0px 0px -30% 0px"});io.observe(im.querySelector(".im-g"))}}
 var tk=document.getElementById("ltTime");if(tk)tk.addEventListener("click",function(){if(window.ieTrack)ieTrack("letter_time_keeper")});
+/* the founder letter opens downwards; the photo opens in full size */var lt=document.getElementById("letter"),lb=document.getElementById("ltB"),lp=document.getElementById("ltP");if(lt&&lb&&lp){lb.addEventListener("click",function(){var o=lt.classList.toggle("on");lb.setAttribute("aria-expanded",o);if(o&&window.ieTrack)ieTrack("letter_open")});
+var H=document.documentElement,bx=null,tm=0,shut=function(){if(!bx||bx.hidden||!bx.classList.contains("on"))return;bx.classList.remove("on");bx.style.pointerEvents="none";clearTimeout(tm);tm=setTimeout(function(){bx.hidden=true;H.style.overflow=""},200);lp.focus({preventScroll:true})};
+lp.addEventListener("click",function(){clearTimeout(tm);if(!bx){bx=document.createElement("div");bx.className="lt-b";bx.setAttribute("role","dialog");bx.setAttribute("aria-modal","true");var im0=lp.querySelector("img");bx.setAttribute("aria-label",im0.alt);var im1=new Image(1290,859);im1.alt=im0.alt;im1.src=im0.getAttribute("src").replace("founder.webp","founder-big.webp");var x=document.createElement("button");x.type="button";x.setAttribute("aria-label","__CLOSE__");x.innerHTML='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg>';bx.append(im1,x);document.body.appendChild(bx);bx.addEventListener("click",shut);addEventListener("keydown",function(e){if(bx.hidden)return;if(e.key==="Escape")shut();else if(e.key==="Tab")e.preventDefault()})}bx.hidden=false;bx.style.pointerEvents="";void bx.offsetWidth;bx.classList.add("on");H.style.overflow="hidden";bx.querySelector("button").focus({preventScroll:true})})}
 var b=document.getElementById("fmB"),l=document.getElementById("fmL"),ft=document.getElementById("foot");if(!b)return;var set=function(on){l.hidden=!on;b.setAttribute("aria-expanded",on)};
 b.addEventListener("click",function(e){e.stopPropagation();set(l.hidden)});document.addEventListener("click",function(e){if(!l.hidden)set(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!l.hidden){set(false);b.focus()}});new MutationObserver(function(){if(!ft.classList.contains("show"))set(false)}).observe(ft,{attributes:true,attributeFilter:["class"]})})();</script>'''
@@ -89,10 +108,20 @@ for l,T in L.items():
         i=s.index('<section class="buybar">');j=s.index('</p>',s.index('<p class="bb-note">',i))+4;note=re.search(r'<p class="bb-note">(.*?)</p>',s[i:j],re.S).group(1);price=re.search(r'<span class="bb-p"><s>(.*?)</s><b>(.*?)</b>',s[i:j]);btn=re.search(r'<a class="btn" href="#reserve".*?</a>',s[i:j],re.S).group(0)
         im=re.search(r'<img class="bc-dev" src="([^"]*)" alt="([^"]*)"',s)
         s=s[:i]+f'<section class="bx" id="offer"><div class="bx-i"><img src="{im[1]}" alt="{im[2]}" width="524" height="786" loading="lazy" decoding="async"></div><div class="bx-t"><div class="bx-p"><b>{price[2]}</b><s>{price[1]}</s></div><p>{note}</p>{btn}</div></section>'+s[j:]
+        up='' if p=='index.html' else '../'
         # 3. the founder letter stands before the order block; the short message lower down is replaced by it
         i=s.index('<section class="block" id="about">');j=s.index('</section>',i)+10;h=re.search(r'<h2>(.*?)</h2>',s[i:j])[1];tx=''.join(f'<p>{x}</p>' for x in T['lt'])
         s=s[:i]+s[j:]
-        s=one(s,'<section class="block" id="reserve">','<section class="block" id="letter"><div class="head"><h2>'+h+'</h2></div><div class="txt">'+tx+'</div></section>\n\n    <section class="block" id="reserve">')
+        s=one(s,'<section class="block" id="reserve">','<section class="lt" id="letter"><h2><button type="button" id="ltB" aria-expanded="false" aria-controls="ltW"><span>'+h+'</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16M10 2v16"/></svg></button></h2><div class="lt-w" id="ltW"><div class="lt-i"><div class="lt-t">'+tx+f'<div class="lt-s"><button type="button" id="ltP" aria-label="{T["sp"]}" aria-haspopup="dialog"><img src="{up}img/founder.webp" alt="{T["sg"]}" width="96" height="64" loading="lazy" decoding="async"></button><b>{T["sg"]}</b></div></div></div></div></section>\n\n    <section class="block" id="reserve">')
+        # the two lines above the order stand inside the frame with the recorder
+        s=one(s,'<p data-i="p9"></p>','');i=s.index('<div class="whyus" id="whyus">');j=s.index('<div class="plans"',i);w=s[i:j];s=s[:i]+s[j:]
+        s=one(s,'<div class="bcard">','<div class="bcard"><p class="bc-t" data-i="p9"></p>'+w)
+        s=one(s,f'<span class="pl-d">{T["sup"]}</span>','')
+        # the first screen: stress 80%, calm 20%, conflicts 8-10 and peaceful talks 15-20 a day
+        s=one(s,'{b:1,st:1,max:4,f:v=>v,every:3},{b:38,st:1,min:20,max:60,seq:[42,35,47,31,44],','{b:8,st:1,max:10,f:v=>v,every:3},{b:80,st:1,min:80,max:80,seq:[80],')
+        s=one(s,'[5,6,7,8,6],[56,58,65,53,69]','[15,17,18,20,16],[20]')
+        s=re.sub(r'(Peaceful talks · today</(?:text|span)>.{0,160}?class="(?:gn|fc-n)">)5<',r'\g<1>15<',s,flags=re.S);assert s.count('>15</text>')==1 and s.count('>15</span>')==1
+        s=re.sub(r'(Calm · day</(?:text|span)>.{0,160}?class="(?:gn|fc-n)">)62%<',r'\g<1>20%<',s,flags=re.S);assert '62%' not in s[s.index('id="flowsvg"'):s.index('<main>')]
         # 4. questions and networks
         i=s.index('id="contact">');s=cut(s,'<h2>','</h2>',f'<h2>{T["talk"]}</h2>',i)
         INSTA=''   # the address goes here once the page exists
@@ -105,7 +134,7 @@ for l,T in L.items():
         # 6. the menu of the last screen
         i=s.index('id="foot">')+10;j=s.index('</div>',i);a=re.findall(r'<a .*?</a>',s[i:j],re.S);assert len(a)==4,a
         s=s[:i]+f'<span class="fm"><button type="button" id="fmB" aria-expanded="false" aria-controls="fmL" aria-label="{T["menu"]}"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 1h22M0 8h22M0 15h22"/></svg></button><span class="fm-l" id="fmL" hidden>{"".join(a[1:])}</span></span>{a[0]}'+s[j:]
-        i=s.index('</main>');s=s[:i]+s[i:].replace('<div class="langfix',JS+'\n<div class="langfix',1) if '<div class="langfix' in s[i:] else 1/0
+        i=s.index('</main>');s=s[:i]+s[i:].replace('<div class="langfix',JS.replace('__CLOSE__',T['sc'])+'\n<div class="langfix',1) if '<div class="langfix' in s[i:] else 1/0
         i=s.rindex('</style>',0,s.index('<main>'))+8;s=s[:i]+CSS+s[i:]
         open(O+p,'w').write(s)
 print('r3 ok',*L)

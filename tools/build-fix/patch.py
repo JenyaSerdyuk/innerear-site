@@ -208,6 +208,11 @@ for p in ['index.html']+[f'{l}/index.html' for l in SH]:
     s=open(O+p).read()
     s=one(s,'dark=(fr.top<=1&&fr.bottom>=vh-1);if(dark!==window.__dk){window.__dk=dark;document.documentElement.style.background=dark?"#0a0a0a":""}','dark=(fr.top<=1&&fr.bottom>=vh-1&&F.e>.5);if(dark!==window.__dk){window.__dk=dark;document.documentElement.classList.toggle("dk",dark);const tc=document.querySelector("meta[name=theme-color]");if(tc)tc.content=dark?"#0a0a0a":"#ffffff"}')
     i=s.rindex('</style>',0,s.index('<main'))+8;s=s[:i]+SCN+s[i:]
+    # the last scene opens first, the page moves after it
+    s=one(s,'/* swipe-open (phones): at the very top',open('/home/claude/fix/finalup.js').read()+'/* swipe-open (phones): at the very top')
+    s=one(s,'f("touchmove",swMove,{passive:false,capture:true})','f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true})')
+    s=one(s,'{s.tgt=0;s.arr=0;s.ready=false;s.rev=1;window.__finalShow&&window.__finalShow()}','fuGo()')
+    s=one(s,'lockScroll(!!(I.moving||(F.moving&&F.tgt)||justOpen),F.moving&&F.tgt&&fr0>0&&fr0<vh*.25?fr0:0)','fuTick(now);lockScroll(!!(I.moving||(F.moving&&F.tgt)||justOpen||FU.on),FU.on?(fr0<vh*.25?fr0+1:0):F.moving&&F.tgt&&fr0>0&&fr0<vh*.25?fr0:0)')
     # Japanese and Chinese have no spaces: the note is split into characters, so its lines fit the phone instead of stretching the page
     s=one(s,'var parts=t.textContent.split(/(\\s+)/);','var parts=/[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(t.textContent)?t.textContent.match(/\\s+|(?:[A-Za-z0-9]+|[^\\s])[、。，！？：；）」』ーっゃゅょッャュョ]*/g):t.textContent.split(/(\\s+)/);')
     i=s.index('</main>');j=s.index('<script>',i);s=s[:j]+'<script>'+KEEP+'</script>'+s[j:];open(O+p,'w').write(s)
