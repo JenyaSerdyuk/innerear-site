@@ -55,4 +55,7 @@ one('window.ieTrack("lead_saved",{id,plan,qty,variant})','window.ieTrack("queue_
 one('$("#coNum").textContent=known?K.num+": "+id.slice(0,8).toUpperCase():"";','')
 one('finally{go.disabled=false;ct.readOnly=false;upd()}','finally{go2.disabled=false;ct.readOnly=false;lab()}')
 one('window.ieTrack("preorder_click")','window.ieTrack("buy_click")',2)
+# the step counter stands right after the script that defines ieTrack, before the order window uses it
+COUNT=''   # address of the web app of server/counter.gs
+c=open('/home/claude/fix/counter.js').read().replace('__COUNT__',COUNT);i=s.index('/* checkout window: plan');j=s.rindex('<script>',0,i);s=s[:j]+'<script>'+c+'</script>'+s[j:]
 open(OUT,'w').write(s)
