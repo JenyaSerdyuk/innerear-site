@@ -212,7 +212,7 @@ for p in ['index.html']+[f'{l}/index.html' for l in SH]:
     s=one(s,'let pendKey="",lkLast=0,lkAbs=0;','let pendKey="",lkLast=0,lkAbs=0,lkNew=false,lkSame=false;')
     s=one(s,'fresh=now-lkLast>250||a>lkAbs*1.3;','fresh=now-lkLast>250||a>lkAbs*1.3;if(a>15&&a>lkAbs*1.6&&now-(window.__openAt||0)>500)lkNew=true;lkSame=a>=80&&a===lkAbs;')
     s=one(s,'needQuiet=true;window.__openAt=performance.now()','needQuiet=true;lkNew=false;window.__openAt=performance.now()')
-    s=one(s,'now-window.__openAt<(coarse?250:0)','now-window.__openAt<(coarse?250:!lkNew&&now-lkLast<140?(lkSame?500:1800):0)')
+    s=one(s,'now-window.__openAt<(coarse?250:0)','now-window.__openAt<(coarse?250:!lkNew&&now-lkLast<200?(lkSame?500:lkAbs<15?3000:1800):0)')
     # the last scene opens first, the page moves after it
     s=one(s,'/* swipe-open (phones): at the very top',open('/home/claude/fix/finalup.js').read()+'/* swipe-open (phones): at the very top')
     s=one(s,'f("touchmove",swMove,{passive:false,capture:true})','f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true})')
