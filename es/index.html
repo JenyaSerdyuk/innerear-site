@@ -511,7 +511,7 @@ form{display:flex;flex-direction:column;gap:18px}
   .ready .load .ch{transition:none}
   .bars i{animation:none;height:12px}
 }
-</style><style>/* tall-final: Safari hides its bars and the screen grows by up to 90 px, the last scene grows with it */@supports (height:100dvh){#final{height:calc(100lvh + 60px)!important}#final .stage{height:100dvh!important}}html.dk,html.dk body,html.dk body::before{background:#0a0a0a!important}/* the smallest phones: long words of the titles fit too */@media (max-width:350px){main .head h2{font-size:23px!important}}</style>
+</style><style>/* tall-final: Safari hides its bars and the screen grows by up to 90 px, the last scene grows with it */@supports (height:100dvh){#final{height:calc(100lvh + 60px)!important}#final .stage{height:100dvh!important}}html.dk,html.dk body,html.dk body::before{background:#0a0a0a!important}/* the place for two digits is always kept, so a card never changes its height when 9 becomes 10 */.fcard .fc-n{min-width:1.17em;text-align:end}/* the smallest phones: long words of the titles fit too */@media (max-width:350px){main .head h2{font-size:23px!important}}</style>
 
 <div class="cur" id="cur" aria-hidden="true"></div>
 
@@ -853,15 +853,25 @@ const SCENE=0.9;let lastT=performance.now();
 let locked=false,lockY=0,lastSY=scrollY,dir=1,needQuiet=false;const coarse=matchMedia("(pointer:coarse)").matches;window.__jump=false;
 function lockScroll(on,align){if(on===locked)return;locked=on;lockY=scrollY;if(on){if(align){lockY=Math.round(scrollY+align);scrollTo(0,lockY)}lastSY=lockY}document.documentElement.classList.toggle("scene-lock",on);if(!on&&pendKey){const k=pendKey;pendKey="";const m=document.documentElement.scrollHeight;scrollTo(0,k==="End"?m:k==="Home"?0:scrollY+(k==="PageDown"||k===" "?1:0)*innerHeight*.85)}}
 /* while a scene plays the page is held; a movement the other way turns the curtains round at once, a key pressed meanwhile is carried out right after */
-let pendKey="",lkLast=0,lkAbs=0;
+let pendKey="",lkLast=0,lkAbs=0,lkNew=false,lkSame=false;
 const turnBack=dy=>{const I=splits&&splits[0];if(!I||!I.moving)return;if(dy<0&&lockY>8)lockY=0;else if(dy>0&&lockY<=8)lockY=12;else return;scrollTo(0,lockY)};
-const stopEv=e=>{if(!locked)return;if(e.cancelable)e.preventDefault();if(e.type!=="wheel"||coarse)return;const now=performance.now(),a=Math.abs(e.deltaY),fresh=now-lkLast>250||a>lkAbs*1.3;lkLast=now;lkAbs=a;if(fresh)turnBack(e.deltaY)};
+const stopEv=e=>{if(!locked)return;if(e.cancelable)e.preventDefault();if(e.type!=="wheel"||coarse)return;const now=performance.now(),a=Math.abs(e.deltaY),fresh=now-lkLast>250||a>lkAbs*1.3;if(a>15&&a>lkAbs*1.6&&now-(window.__openAt||0)>500)lkNew=true;lkSame=a>=80&&a===lkAbs;lkLast=now;lkAbs=a;if(fresh)turnBack(e.deltaY)};
+/* final-up: a pull up on the closed last scene only opens it. The page is held until the curtains are apart and the movement has ended, the next movement scrolls */
+const FU={on:false,touch:false,hold:false,y:0,w:0,at:0,d:0,same:false};
+const fuShut=()=>{const F=splits&&splits[1];return!!F&&F.tgt===1&&!window.__jump&&F.sec.getBoundingClientRect().top<=2&&!document.querySelector("#co:not([hidden])")};
+const fuGo=()=>{const F=splits[1];F.tgt=0;F.arr=0;F.ready=false;F.rev=1;FU.on=true;FU.at=0;if(window.__finalShow)window.__finalShow();wake()};
+const fuMove=e=>{if(!FU.hold||!e.touches||e.touches.length!==1)return;if(e.cancelable)e.preventDefault();const y=e.touches[0].clientY;if(FU.on)return;FU.y=Math.min(FU.y,y);if(y-FU.y>=12&&fuShut())fuGo()};
+const fuWheel=e=>{if(e.ctrlKey)return;if(!FU.on&&(e.deltaY>=0||!fuShut()))return;if(e.cancelable)e.preventDefault();FU.w=performance.now();FU.same=e.deltaY<=-80&&e.deltaY===FU.d;FU.d=e.deltaY;if(!FU.on)fuGo()};
+addEventListener("touchstart",e=>{FU.touch=true;FU.y=e.touches[0].clientY;FU.hold=e.touches.length===1&&(FU.on||fuShut())},{passive:true,capture:true});
+["touchend","touchcancel"].forEach(n=>addEventListener(n,e=>{if(e.touches&&e.touches.length)return;FU.touch=FU.hold=false;if(FU.on)wake()},{passive:true,capture:true}));
+addEventListener("keydown",e=>{const up=["ArrowUp","PageUp","Home"].includes(e.key)||e.key===" "&&e.shiftKey;if(!up||e.target.closest&&e.target.closest("input,textarea,select"+(e.key===" "?",button,a":"")))return;if(!FU.on&&!fuShut())return;e.preventDefault();e.stopImmediatePropagation();if(!FU.on)fuGo();if(e.key==="Home")pendKey="Home"},true);
+const fuTick=now=>{if(!FU.on)return;const F=splits[1];awake=now+1400;if(F.tgt===1||window.__jump){FU.on=false;return}if(F.moving||F.anim>.002){FU.at=0;return}if(!FU.at)FU.at=now;if(now-FU.at>3000||!FU.touch&&(now-FU.w>200||now-FU.at>(FU.same?500:1800)))FU.on=false};
 /* swipe-open (phones): at the very top with the curtains closed a swipe up of 30 px opens them, the page itself does not move */
 let sw0=null,swHold=false;addEventListener("touchstart",e=>{sw0=e.touches&&e.touches[0]?e.touches[0].clientY:null;swHold=coarse&&scrollY<=8&&!window.__iO},{passive:true,capture:true});
 const swMove=e=>{if(!swHold||sw0===null||!e.touches||!e.touches[0])return;if(e.cancelable)e.preventDefault();if(sw0-e.touches[0].clientY>=30){window.__iO=1;wake()}};
 addEventListener("touchend",()=>{swHold=false;sw0=null},{passive:true,capture:true});
 /* the listeners that may stop a scroll exist only near the two scenes; everywhere else the browser scrolls without asking the page */
-let armed=false;const arm=on=>{if(on===armed)return;armed=on;const f=on?addEventListener:removeEventListener,o={passive:false};f("wheel",stopEv,o);f("touchmove",stopEv,o);f("touchmove",swMove,{passive:false,capture:true})};
+let armed=false;const arm=on=>{if(on===armed)return;armed=on;const f=on?addEventListener:removeEventListener,o={passive:false};f("wheel",stopEv,o);f("touchmove",stopEv,o);f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true})};
 addEventListener("keydown",e=>{const I=splits[0];if(!locked&&I&&scrollY<=8&&(I.anim||0)<.99&&["End","PageDown"," "].includes(e.key)&&!/^(INPUT|TEXTAREA|BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();pendKey=e.key==="End"?"End":"";window.__iO=1;scrollTo(0,12);wake();return}if(locked&&["ArrowDown","ArrowUp","PageDown","PageUp"," ","Home","End"].includes(e.key)&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();if(["End","Home","PageDown"," "].includes(e.key))pendKey=e.key}});
 addEventListener("scroll",()=>{if(locked&&Math.abs(scrollY-lockY)>1)scrollTo(0,lockY)},{passive:true});
 /* one clock for all scenes: it runs while something moves and sleeps when the page is at rest */
@@ -888,14 +898,14 @@ function update(){
       if(!s.tgt&&r.top<=.5){const q=now-(window.__inAt||0);if(!s.arr){s.arr=now;s.ready=false}if(!s.ready&&now-s.arr>450){s.ready=true;s.readyAt=now}
         if(s.ready&&(window.__inAt||0)>s.readyAt&&window.__inDir>0){s.tgt=1;s.closeAt=now;s.rev=0}}
       else if(!s.tgt&&r.top>vh*.05){s.arr=0;s.ready=false}
-      if(s.tgt&&dir<0&&r.top>-40&&window.__inDir<0&&(window.__inAt||0)>(s.closeAt||0)){s.tgt=0;s.arr=0;s.ready=false;s.rev=1;window.__finalShow&&window.__finalShow()}}   /* opens again only on a real movement up, not when the page settles after closing */
+      if(s.tgt&&dir<0&&r.top>-40&&window.__inDir<0&&(window.__inAt||0)>(s.closeAt||0))fuGo()}   /* opens again only on a real movement up, not when the page settles after closing */
     /* pull-close: on phones an open first scene closes only on a deliberate pull down at the very top (finger moved 110 px or more), not on a small accidental swipe *//* swipe-open: on phones the first scene opens from the swipe itself while the page stays at the very top, so the browser never scrolls, snaps back or moves its bars during the opening */const target=s.final?s.tgt:window.__resume?(coarse&&(window.__iO=1),1):(coarse?(scrollY>8?(window.__iO=1):(window.__iO&&window.__pull?(window.__iO=0):(window.__iO?1:0))):(scrollY>8?1:0));
     if(s.anim===undefined)s.anim=window.__resume&&!s.final?1:0;
     /* far jump (scrollbar, End): the first screen is already behind, nothing to play or hold */if(!s.final&&target&&scrollY>vh*.6)s.anim=1;
     const moving=Math.abs(target-s.anim)>.001;
     s.anim+= (target>s.anim?1:-1)*Math.min(Math.abs(target-s.anim),dt/(s.final?(s.tgt?SCENE:SCENE*.5):SCENE*1.15));   // the first scene opens 15% slower
     const was=s.moving;s.moving=moving&&Math.abs(target-s.anim)>.001;window.__sceneBusy=splits.some(x=>x.moving);
-    if(!s.final&&was&&!s.moving&&s.anim>.99){needQuiet=true;window.__openAt=performance.now()}   // the black screen stays put until a new movement down
+    if(!s.final&&was&&!s.moving&&s.anim>.99){needQuiet=true;lkNew=false;window.__openAt=performance.now()}   // the black screen stays put until a new movement down
     let e=ease(s.anim);
     if(s.final)e=1-e;
     s.p=p;s.e=e;
@@ -920,10 +930,10 @@ function update(){
     s.drawnE=e;s.drawnW=s.w;
   });
   const I=splits[0],F=splits[1];
-  if(window.__jump){lockScroll(false)}else{const fr0=RR[1].top;const justOpen=!!window.__openAt&&now-window.__openAt<(coarse?250:0)&&I.anim>.99&&RR[0].bottom>vh*.9;   /* the phrase and the picture get 1.2 s to appear before the page can move on */
+  if(window.__jump){lockScroll(false)}else{const fr0=RR[1].top;const justOpen=!!window.__openAt&&now-window.__openAt<(coarse?250:!lkNew&&now-lkLast<200?(lkSame?500:lkAbs<15?3000:1800):0)&&I.anim>.99&&RR[0].bottom>vh*.9;   /* the phrase and the picture get 1.2 s to appear before the page can move on */
   {const live=I.anim>.9&&RR[0].bottom>0;if(live!==window.__liveNow){window.__liveNow=live;window.__introLive&&window.__introLive(live)}}
   arm(locked||scrollY<=vh*.5||fr0<vh*1.5);
-  lockScroll(!!(I.moving||(F.moving&&F.tgt)||justOpen),F.moving&&F.tgt&&fr0>0&&fr0<vh*.25?fr0:0);/* closing: the page stands exactly at the top */if(locked&&I.moving&&!coarse&&lockY>0&&lockY<=8){lockY=0;scrollTo(0,0)}}
+  fuTick(now);lockScroll(!!(I.moving||(F.moving&&F.tgt)||justOpen||FU.on),FU.on?(fr0<vh*.25?fr0+1:0):F.moving&&F.tgt&&fr0>0&&fr0<vh*.25?fr0:0);/* closing: the page stands exactly at the top */if(locked&&I.moving&&!coarse&&lockY>0&&lockY<=8){lockY=0;scrollTo(0,0)}}
   const fr=RR[1];
   {const end=fr.top<vh*.5;if(end!==window.__atEnd){window.__atEnd=end;document.documentElement.classList.toggle("at-end",end)}}
   nav.classList.toggle("show",I.anim>=.98&&RR[0].bottom<=64&&fr.top>vh*.5);const lf=document.getElementById("langfix");if(lf)lf.classList.toggle("hide",nav.classList.contains("show"));
@@ -1290,7 +1300,7 @@ window.ieSend=function(data){var u=utm(),o={},ref="";try{ref=localStorage.getIte
   box.innerHTML=`<div class="co-bg" data-close></div><div class="co-card" tabindex="-1">
    <div class="co-top"><b id="coT">${K.pay}</b><button type="button" class="co-x" data-close aria-label="${K.close}">×</button></div>
    <form class="co-step" id="coF1" novalidate>
-    <div class="co-g co-ct"><label class="co-f w"><span>${K.ct}</span><input id="coCt" name="contact" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" required aria-describedby="coErr"><em id="coErr" role="alert"></em></label></div>
+    <div class="co-g co-ct"><label class="co-f w"><span>${K.ct}</span><input id="coCt" name="contact" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required aria-describedby="coErr"><em id="coErr" role="alert"></em></label></div>
     <div class="co-act"><p class="co-sum" id="coSum" hidden></p><button class="btn" type="submit" id="coGo"></button></div>
     <p class="co-proto">${K.note}<br>Se envía unos 2 meses después de que el lote 001 esté totalmente financiado</p></form>
    <div class="co-step co-done" id="coDone" hidden><span class="ck" aria-hidden="true">✓</span><b style="font-size:22px;color:var(--ink);font-weight:500">${K.doneT}</b><p id="coDoneP"></p><p id="coNum"></p><button type="button" class="btn" data-close>${K.close}</button><button type="button" id="coNew" hidden>${K.fresh}</button></div>
@@ -1340,7 +1350,7 @@ window.ieSend=function(data){var u=utm(),o={},ref="";try{ref=localStorage.getIte
   document.addEventListener("click",e=>{const a=e.target.closest('a[href="#reserve"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();window.ieTrack("preorder_click");open(a)},true);
   document.addEventListener("submit",e=>{if(e.target.id!=="form")return;e.preventDefault();e.stopImmediatePropagation();window.ieTrack("preorder_click");open(e.submitter||e.target)},true);
   upd();
-  /* Buy pressed before this script was ready */window.__buyReady=1;if(window.__buyEarly)setTimeout(()=>open(),0);
+  /* Buy pressed before this script was ready */window.__buyReady=1;if(window.__buyEarly)setTimeout(()=>{window.ieTrack("preorder_click");open()},0);
   /* offer pages A and B link to ?offer=a#reserve: the window opens at once */if(location.hash==="#reserve"&&vq)addEventListener("load",()=>setTimeout(()=>open(),60),{once:true});
   /* funnel: page, product seen, demo touched */
   window.ieTrack("page_view");{const r=document.querySelector("#reserve .bcard");if(r&&window.IntersectionObserver){const io=new IntersectionObserver(x=>{if(x.some(y=>y.isIntersecting)){io.disconnect();window.ieTrack("view_product")}},{threshold:.4});io.observe(r)}}
