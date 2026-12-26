@@ -18,6 +18,7 @@ L={'en':dict(
  rows=[('Conflicts',75,20,'%','you always do this','This upset me today'),('Psychological patterns',70,25,'%','it’s my fault','That wasn’t on me'),('Stress',80,20,'%','I’m so tired','I need a short break'),('Gaslighting',60,15,'%','I never said that','Let’s check the record'),('Filler words',85,30,'%','basically, you know…','My point is simple')],
  # the size is the size of Pocket (86 x 56 x 5 mm, 52 g), the weight is a little more, as he said
  # the second button, his idea of 26.12: what a person says and what it really means, the weak side is highlighted; the phrases are the ones from the first scene
+ just='just',
  mt='What I say, what it means',ms='What I say',mm='What it means',me='An example. Your phrases will be your own',
  mean=[('Conflicts','you always do this','I’m hurt, and I attack first'),('Psychological patterns','it’s my fault','I take the blame so nobody gets angry'),('Stress','I’m fine','I’m exhausted, and I don’t ask for help'),('Gaslighting','it was just a joke','I hurt you and don’t want to admit it'),('Filler words','I don’t know, maybe…','I know, but I’m afraid to say it')],
  sq='What are the size and weight?',sa='About 86 × 56 × 5 mm (3.4 × 2.2 × 0.2 in), like a bank card but thicker. Weight about 55 g (1.9 oz)',
@@ -30,6 +31,7 @@ CSS='''<style>/* r3 */
 .bx-i img{display:block;height:clamp(300px,32vw,440px);width:auto;filter:drop-shadow(0 26px 34px rgba(40,30,20,.34))}
 .bx-t{display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,2.4vw,34px);padding:clamp(28px,4.4vw,64px);min-width:0}
 .bx-p{display:flex;align-items:baseline;gap:clamp(14px,1.6vw,24px);font-family:var(--f-logo);line-height:.9}
+.jst{font-size:.74em;font-weight:inherit;letter-spacing:inherit}.bx-p .jst{font-size:clamp(20px,2.1vw,32px);line-height:1;color:var(--ink);margin-inline-end:-.35em}#form .bc-p .jst{font-size:18px;line-height:1;color:var(--ink);margin-inline-end:-6px}
 .bx-p b{font-weight:400;font-size:clamp(76px,8.6vw,128px);letter-spacing:-.02em;color:var(--ink)}
 .bx-p s{font-size:clamp(34px,3.4vw,52px);color:var(--mute)}
 .bx-t p{margin:0;font-size:clamp(16px,1.25vw,19px);line-height:1.5;color:var(--text)}.bx .heart{color:#e0281b}
@@ -94,7 +96,7 @@ CSS='''<style>/* r3 */
 .im-c{flex-direction:column;align-items:flex-start;gap:4px}.im-m .im-r{align-content:start;align-items:start}.im-c b{font-size:52px}.im-c span{font-size:15px}
 .im-a{flex-direction:column;align-items:stretch;text-align:center}.im-a .btn{width:100%}
 }
-@media (max-width:440px){.im-m .im-e{min-height:2lh}}
+@media (max-width:440px){.im-m .im-e{min-height:2lh}}@media (max-width:374px){.bx-p{gap:11px}.bx-p b{font-size:64px}.bx-p s{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.im-m.go mark{animation:none}.im-l i,.im-c b,.lt-w,.lt.on .lt-w,.lt h2 svg,.lt-b{transition:none}}
 </style>'''
 JS='''<script>/* r3: the monthly example counts down once when it comes into view; the menu of the last screen */(function(){
@@ -125,7 +127,7 @@ for l,T in L.items():
         # 2. the offer
         i=s.index('<section class="buybar">');j=s.index('</p>',s.index('<p class="bb-note">',i))+4;note=re.search(r'<p class="bb-note">(.*?)</p>',s[i:j],re.S).group(1);price=re.search(r'<span class="bb-p"><s>(.*?)</s><b>(.*?)</b>',s[i:j]);btn=re.search(r'<a class="btn" href="#reserve".*?</a>',s[i:j],re.S).group(0)
         im=re.search(r'<img class="bc-dev" src="([^"]*)" alt="([^"]*)"',s)
-        s=s[:i]+f'<section class="bx" id="offer"><div class="bx-i"><img src="{im[1]}" alt="{im[2]}" width="524" height="786" loading="lazy" decoding="async"></div><div class="bx-t"><div class="bx-p"><b>{price[2]}</b><s>{price[1]}</s></div><p>{note}</p>{btn}</div></section>'+s[j:]
+        s=s[:i]+f'<section class="bx" id="offer"><div class="bx-i"><img src="{im[1]}" alt="{im[2]}" width="524" height="786" loading="lazy" decoding="async"></div><div class="bx-t"><div class="bx-p"><small class="jst">{T["just"]}</small><b>{price[2]}</b><s>{price[1]}</s></div><p>{note}</p>{btn}</div></section>'+s[j:]
         up='' if p=='index.html' else '../'
         # 3. the founder letter stands before the order block; the short message lower down is replaced by it
         i=s.index('<section class="block" id="about">');j=s.index('</section>',i)+10;h=re.search(r'<h2>(.*?)</h2>',s[i:j])[1];tx=''.join(f'<p>{x}</p>' for x in T['lt'])
@@ -150,8 +152,12 @@ for l,T in L.items():
         # 5. a year: before and after
         M=''.join(f'<div class="im-r" style="--n:{k}"><div class="im-n">{n}</div><div class="im-c"><span>{x}</span></div><div class="im-c im-w"><span><mark>{y}</mark></span></div><div class="im-l" aria-hidden="true"></div></div>' for k,(n,x,y) in enumerate(T['mean']))
         R=''.join(f'<div class="im-r" style="--a:{a/100};--k:{b/100}"><div class="im-n">{n}</div><div class="im-c r"><b>{a}{u}</b><span>{x}</span></div><div class="im-c g"><b data-a="{a}" data-b="{b}" data-u="{u}">{b}{u}</b><span>{y}</span></div><div class="im-l" aria-hidden="true"><i></i></div></div>' for n,a,b,u,x,y in T['rows'])
-        i=s.index('id="contact">');j=s.index('</section>',i)+10
-        s=s[:j]+f'\n\n    <section class="imp" id="month"><div class="im-t" role="tablist"><button type="button" role="tab" id="imA" aria-selected="true" aria-controls="imP">{T["ih"]}</button><button type="button" role="tab" id="imB" aria-selected="false" aria-controls="imM" tabindex="-1">{T["mt"]}</button></div><div class="im-ps"><div class="im-p" id="imP" role="tabpanel" aria-labelledby="imA" aria-hidden="false"><div class="im-g"><div class="im-r im-h mono"><span></span><span class="r">{T["ib"]}</span><span class="g">{T["ia"]}</span></div>{R}</div><p class="im-e">{T["ie"]}</p></div><div class="im-p im-m" id="imM" role="tabpanel" aria-labelledby="imB" aria-hidden="true"><div class="im-g"><div class="im-r im-h mono"><span></span><span>{T["ms"]}</span><span class="r">{T["mm"]}</span></div>{M}</div><p class="im-e">{T["me"]}</p></div></div><div class="im-a"><p>{T["ic"]}</p>{btn}</div></section>'+s[j:]
+        # it stands above "Any questions?", as he asked on 26.12
+        j=s.index('<section class="block contact" id="contact">')
+        s=s[:j]+f'<section class="imp" id="month"><div class="im-t" role="tablist"><button type="button" role="tab" id="imA" aria-selected="true" aria-controls="imP">{T["ih"]}</button><button type="button" role="tab" id="imB" aria-selected="false" aria-controls="imM" tabindex="-1">{T["mt"]}</button></div><div class="im-ps"><div class="im-p" id="imP" role="tabpanel" aria-labelledby="imA" aria-hidden="false"><div class="im-g"><div class="im-r im-h mono"><span></span><span class="r">{T["ib"]}</span><span class="g">{T["ia"]}</span></div>{R}</div><p class="im-e">{T["ie"]}</p></div><div class="im-p im-m" id="imM" role="tabpanel" aria-labelledby="imB" aria-hidden="true"><div class="im-g"><div class="im-r im-h mono"><span></span><span>{T["ms"]}</span><span class="r">{T["mm"]}</span></div>{M}</div><p class="im-e">{T["me"]}</p></div></div><div class="im-a"><p>{T["ic"]}</p>{btn}</div></section>\n\n    '+s[j:]
+        # the word "just" in small letters before the price, wherever the price stands
+        J=f'<small class="jst">{T["just"]}</small>'
+        assert s.count('Buy · $139</a>')==2;s=s.replace('Buy · $139</a>',f'Buy · {J} $139</a>');s=one(s,'<div class="bc-p"><b>$139</b>',f'<div class="bc-p">{J}<b>$139</b>')
         # 6. the menu of the last screen
         i=s.index('id="foot">')+10;j=s.index('</div>',i);a=re.findall(r'<a .*?</a>',s[i:j],re.S);assert len(a)==4,a
         s=s[:i]+f'<span class="fm"><button type="button" id="fmB" aria-expanded="false" aria-controls="fmL" aria-label="{T["menu"]}"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 1h22M0 8h22M0 15h22"/></svg></button><span class="fm-l" id="fmL" hidden>{"".join(a[1:])}</span></span>{a[0]}'+s[j:]

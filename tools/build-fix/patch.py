@@ -262,3 +262,15 @@ for p in ['index.html']+[f'{l}/index.html' for l in SH]:
     i=s.index('</main>');i=s.index('<script>',i);s=s[:i]+'<script>'+FORM+'</script>'+s[i:]
     open(O+p,'w').write(s)
 print('scene form ok')
+
+# first scene on computers: the very first movement of the wheel or trackpad is taken by the page itself. A browser that has once started its own scroll cannot be stopped,
+# so the page used to slide 30-125 px under the opening curtains
+IN="""/* first-in: opening from the closed first scene never scrolls the page */let inAcc=0,inAt=0;
+const inWheel=e=>{const I=splits&&splits[0];if(coarse||locked||window.__jump||e.ctrlKey||e.deltaY<=0||!I||scrollY>8||(I.anim||0)>.99||document.querySelector("#co:not([hidden])"))return;if(e.cancelable)e.preventDefault();const now=performance.now(),d=e.deltaY*(e.deltaMode?16:1);inAcc=now-inAt>400?d:inAcc+d;inAt=now;if(inAcc>8){inAcc=0;scrollTo(0,12)}wake()};
+"""
+for p in ['index.html']+[f'{l}/index.html' for l in SH]:
+    s=open(O+p).read()
+    s=one(s,'/* final-up: a pull up on the closed',IN+'/* final-up: a pull up on the closed')
+    s=one(s,'f("wheel",fuWheel,{passive:false,capture:true})','f("wheel",fuWheel,{passive:false,capture:true});f("wheel",inWheel,{passive:false,capture:true})')
+    open(O+p,'w').write(s)
+print('first scene ok')

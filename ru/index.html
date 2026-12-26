@@ -855,6 +855,8 @@ function lockScroll(on,align){if(on===locked)return;locked=on;lockY=scrollY;if(o
 let pendKey="",lkLast=0,lkAbs=0,lkNew=false,lkSame=false;
 const turnBack=dy=>{const I=splits&&splits[0];if(!I||!I.moving)return;if(dy<0&&lockY>8)lockY=0;else if(dy>0&&lockY<=8)lockY=12;else return;scrollTo(0,lockY)};
 const stopEv=e=>{if(!locked)return;if(e.cancelable)e.preventDefault();if(e.type!=="wheel"||coarse)return;const now=performance.now(),a=Math.abs(e.deltaY),fresh=now-lkLast>250||a>lkAbs*1.3;if(a>15&&a>lkAbs*1.6&&now-(window.__openAt||0)>500)lkNew=true;lkSame=a>=80&&a===lkAbs;lkLast=now;lkAbs=a;if(fresh)turnBack(e.deltaY)};
+/* first-in: opening from the closed first scene never scrolls the page */let inAcc=0,inAt=0;
+const inWheel=e=>{const I=splits&&splits[0];if(coarse||locked||window.__jump||e.ctrlKey||e.deltaY<=0||!I||scrollY>8||(I.anim||0)>.99||document.querySelector("#co:not([hidden])"))return;if(e.cancelable)e.preventDefault();const now=performance.now(),d=e.deltaY*(e.deltaMode?16:1);inAcc=now-inAt>400?d:inAcc+d;inAt=now;if(inAcc>8){inAcc=0;scrollTo(0,12)}wake()};
 /* final-up: a pull up on the closed last scene only opens it. The page is held until the curtains are apart and the movement has ended, the next movement scrolls */
 const FU={on:false,touch:false,hold:false,y:0,w:0,at:0,d:0,same:false};
 const fuShut=()=>{const F=splits&&splits[1];return!!F&&F.tgt===1&&!window.__jump&&F.sec.getBoundingClientRect().top<=2&&!document.querySelector("#co:not([hidden])")};
@@ -870,7 +872,7 @@ let sw0=null,swHold=false;addEventListener("touchstart",e=>{sw0=e.touches&&e.tou
 const swMove=e=>{if(!swHold||sw0===null||!e.touches||!e.touches[0])return;if(e.cancelable)e.preventDefault();if(sw0-e.touches[0].clientY>=30){window.__iO=1;wake()}};
 addEventListener("touchend",()=>{swHold=false;sw0=null},{passive:true,capture:true});
 /* the listeners that may stop a scroll exist only near the two scenes; everywhere else the browser scrolls without asking the page */
-let armed=false;const arm=on=>{if(on===armed)return;armed=on;const f=on?addEventListener:removeEventListener,o={passive:false};f("wheel",stopEv,o);f("touchmove",stopEv,o);f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true})};
+let armed=false;const arm=on=>{if(on===armed)return;armed=on;const f=on?addEventListener:removeEventListener,o={passive:false};f("wheel",stopEv,o);f("touchmove",stopEv,o);f("touchmove",swMove,{passive:false,capture:true});f("touchmove",fuMove,{passive:false,capture:true});f("wheel",fuWheel,{passive:false,capture:true});f("wheel",inWheel,{passive:false,capture:true})};
 addEventListener("keydown",e=>{const I=splits[0];if(!locked&&I&&scrollY<=8&&(I.anim||0)<.99&&["End","PageDown"," "].includes(e.key)&&!/^(INPUT|TEXTAREA|BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();pendKey=e.key==="End"?"End":"";window.__iO=1;scrollTo(0,12);wake();return}if(locked&&["ArrowDown","ArrowUp","PageDown","PageUp"," ","Home","End"].includes(e.key)&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();if(["End","Home","PageDown"," "].includes(e.key))pendKey=e.key}});
 addEventListener("scroll",()=>{if(locked&&Math.abs(scrollY-lockY)>1)scrollTo(0,lockY)},{passive:true});
 /* one clock for all scenes: it runs while something moves and sleeps when the page is at rest */
