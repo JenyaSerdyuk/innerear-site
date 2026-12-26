@@ -17,6 +17,9 @@ L={'en':dict(
  # everything in percent, as he asked on 25.12: red is high, green is low; stress 80 and 20 are his own numbers
  rows=[('Conflicts',75,20,'%','you always do this','This upset me today'),('Psychological patterns',70,25,'%','it’s my fault','That wasn’t on me'),('Stress',80,20,'%','I’m so tired','I need a short break'),('Gaslighting',60,15,'%','I never said that','Let’s check the record'),('Filler words',85,30,'%','basically, you know…','My point is simple')],
  # the size is the size of Pocket (86 x 56 x 5 mm, 52 g), the weight is a little more, as he said
+ # the second button, his idea of 26.12: what a person says and what it really means, the weak side is highlighted; the phrases are the ones from the first scene
+ mt='What I say, what it means',ms='What I say',mm='What it means',me='An example. Your phrases will be your own',
+ mean=[('Conflicts','you always do this','I’m hurt, and I attack first'),('Psychological patterns','it’s my fault','I take the blame so nobody gets angry'),('Stress','I’m fine','I’m exhausted, and I don’t ask for help'),('Gaslighting','it was just a joke','I hurt you and don’t want to admit it'),('Filler words','I don’t know, maybe…','I know, but I’m afraid to say it')],
  sq='What are the size and weight?',sa='About 86 × 56 × 5 mm (3.4 × 2.2 × 0.2 in), like a bank card but thicker. Weight about 55 g (1.9 oz)',
  ie='An example of a yearly report. Your numbers will be your own',ic='Now see your own weak spots')}
 CSS='''<style>/* r3 */
@@ -52,7 +55,16 @@ CSS='''<style>/* r3 */
 .lt-b button{all:unset;position:absolute;top:max(16px,env(safe-area-inset-top,0px));inset-inline-end:16px;width:44px;height:44px;box-sizing:border-box;border:1px solid rgba(255,255,255,.5);border-radius:50%;color:#fff;display:grid;place-items:center;cursor:pointer}.lt-b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}.lt-b button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .bcard .bc-t{margin:0 0 1em}#form .bcard .whyus{margin:0 0 26px}
 .imp{border-top:1px solid var(--line);padding-block:clamp(48px,5.4vw,88px)}
-.imp h2{text-align:center;margin:0 0 clamp(28px,4vw,56px);font-size:clamp(34px,4.6vw,68px);line-height:1.05;text-wrap:balance}
+.im-t{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vw,16px);margin:0 0 clamp(28px,3.4vw,48px)}
+.im-t button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;min-width:0;min-height:clamp(68px,6.6vw,104px);padding:12px clamp(10px,1.6vw,28px);border:2px solid var(--ink);color:var(--ink);font-size:clamp(17px,2.25vw,34px);line-height:1.2;cursor:pointer;transition:background .25s,color .25s}
+.im-t button[aria-selected=true]{background:var(--ink);color:var(--paper)}.im-t button:focus-visible{outline:2px solid #1f9d55;outline-offset:3px}
+@media (hover:hover){.im-t button[aria-selected=false]:hover{background:#f4f4f2}}
+/* both pictures lie in the same place, so a press on a button moves nothing on the page */
+.im-ps{display:grid}.im-p{grid-area:1/1;min-width:0;display:flex;flex-direction:column}.im-p[aria-hidden=true]{visibility:hidden}.im-p .im-g{flex:1 1 auto}
+.im-ps .im-g{grid-template-rows:auto;grid-auto-rows:1fr;align-items:stretch}.im-m .im-c{font-size:clamp(17px,1.75vw,27px);line-height:1.3;color:var(--ink)}.im-m .im-c span{font-size:inherit;line-height:inherit;color:inherit}
+.im-m .im-c span{text-wrap:balance}
+/* the weak side is marked as with a marker pen; the marker starts exactly at the edge of the column */.im-m mark{padding:0;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(#fbc4c0,#fbc4c0) 0 88%/100% 46% no-repeat}
+.im-m.go mark{animation:imw .7s cubic-bezier(.2,.7,.1,1) both;animation-delay:calc(var(--n)*.16s + .1s)}@keyframes imw{from{background-size:0 46%}to{background-size:100% 46%}}[dir=rtl] .im-m mark{background-position:100% 88%}
 .im-g{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);column-gap:clamp(16px,3vw,48px);align-items:center}
 .im-r{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;position:relative;padding:clamp(14px,1.35vw,22px) 0}
 .im-h{padding-top:0;font-size:12px}.im-h .r{color:#e0281b}.im-h .g{color:#1f9d55}
@@ -79,14 +91,17 @@ CSS='''<style>/* r3 */
 .bx{grid-template-columns:1fr}.bx-i{padding:28px}.bx-i img{height:clamp(260px,74vw,340px)}.bx-t{padding:26px 20px 22px}
 .lt h2 button{padding:22px 20px;font-size:26px}.lt-t{padding:0 20px 24px}
 .im-g{grid-template-columns:1fr 1fr;column-gap:14px}.im-h span:first-child{display:none}.im-n{grid-column:1/-1;margin-bottom:10px}
-.im-c{flex-direction:column;align-items:flex-start;gap:4px}.im-c b{font-size:52px}.im-c span{font-size:15px}
+.im-c{flex-direction:column;align-items:flex-start;gap:4px}.im-m .im-r{align-content:start;align-items:start}.im-c b{font-size:52px}.im-c span{font-size:15px}
 .im-a{flex-direction:column;align-items:stretch;text-align:center}.im-a .btn{width:100%}
 }
-@media (prefers-reduced-motion:reduce){.im-l i,.im-c b,.lt-w,.lt.on .lt-w,.lt h2 svg,.lt-b{transition:none}}
+@media (max-width:440px){.im-m .im-e{min-height:2lh}}
+@media (prefers-reduced-motion:reduce){.im-m.go mark{animation:none}.im-l i,.im-c b,.lt-w,.lt.on .lt-w,.lt h2 svg,.lt-b{transition:none}}
 </style>'''
 JS='''<script>/* r3: the monthly example counts down once when it comes into view; the menu of the last screen */(function(){
 var im=document.querySelector(".imp");if(im){var nums=[].slice.call(im.querySelectorAll(".im-c.g b")),still=matchMedia("(prefers-reduced-motion:reduce)").matches,run=function(){im.classList.add("on");if(still)return;var t0=performance.now();(function f(t){var k=Math.min(1,Math.max(0,(t-t0)/1500)),e=1-Math.pow(1-k,3);nums.forEach(function(n){n.textContent=Math.round(+n.dataset.a+(n.dataset.b-n.dataset.a)*e)+n.dataset.u});if(k<1)requestAnimationFrame(f)})(t0)};
-if(!("IntersectionObserver" in window)||still)run();else{nums.forEach(function(n){n.textContent=n.dataset.a+n.dataset.u});var io=new IntersectionObserver(function(e){if(e.some(function(x){return x.isIntersecting})){io.disconnect();run()}},{rootMargin:"0px 0px -30% 0px"});io.observe(im.querySelector(".im-g"))}}
+if(!("IntersectionObserver" in window)||still)run();else{nums.forEach(function(n){n.textContent=n.dataset.a+n.dataset.u});var io=new IntersectionObserver(function(e){if(e.some(function(x){return x.isIntersecting})){io.disconnect();run()}},{rootMargin:"0px 0px -30% 0px"});io.observe(im.querySelector(".im-g"))}
+/* two buttons: what can change in a year / what I say, what it means */var tb=[].slice.call(im.querySelectorAll(".im-t button")),pn=[].slice.call(im.querySelectorAll(".im-p")),pick=function(k,fo){if(tb[k].getAttribute("aria-selected")==="true")return;tb.forEach(function(b,i){var o=i===k;b.setAttribute("aria-selected",o);b.tabIndex=o?0:-1;pn[i].setAttribute("aria-hidden",!o);pn[i].classList.toggle("go",o)});if(fo)tb[k].focus({preventScroll:true});if(k&&window.ieTrack)ieTrack("what_it_means")};
+tb.forEach(function(b,i){b.addEventListener("click",function(){pick(i)});b.addEventListener("keydown",function(e){if(/^(Arrow(Left|Right)|Home|End)$/.test(e.key)){e.preventDefault();e.stopPropagation();pick(e.key==="Home"?0:e.key==="End"?1:1-i,true)}})})}
 var tk=document.getElementById("ltTime");if(tk)tk.addEventListener("click",function(){if(window.ieTrack)ieTrack("letter_time_keeper")});
 /* the founder letter opens downwards; the photo opens in full size */var lt=document.getElementById("letter"),lb=document.getElementById("ltB"),lp=document.getElementById("ltP");if(lt&&lb&&lp){lb.addEventListener("click",function(){var o=lt.classList.toggle("on");lb.setAttribute("aria-expanded",o);if(o&&window.ieTrack)ieTrack("letter_open")});
 var H=document.documentElement,bx=null,tm=0,shut=function(){if(!bx||bx.hidden||!bx.classList.contains("on"))return;bx.classList.remove("on");bx.style.pointerEvents="none";clearTimeout(tm);tm=setTimeout(function(){bx.hidden=true;H.style.overflow=""},200);lp.focus({preventScroll:true})};
@@ -133,9 +148,10 @@ for l,T in L.items():
         i=s.index('id="faq">');s=cut(s,'<h2>','</h2>',f'<h2>{T["faq"]}</h2>',i)
         i=s.index('id="faq">');s=s[:i]+re.sub(r'(Fits the back of most phones), weight about 55[ \u00a0]g\. ',r'\1. ',one(one(s[i:],'Show all 9 questions','Show all 10 questions'),'<details><summary>What are the specs?',f'<details><summary>{T["sq"]}</summary><p>{T["sa"]}</p></details><details><summary>What are the specs?'))
         # 5. a year: before and after
+        M=''.join(f'<div class="im-r" style="--n:{k}"><div class="im-n">{n}</div><div class="im-c"><span>{x}</span></div><div class="im-c im-w"><span><mark>{y}</mark></span></div><div class="im-l" aria-hidden="true"></div></div>' for k,(n,x,y) in enumerate(T['mean']))
         R=''.join(f'<div class="im-r" style="--a:{a/100};--k:{b/100}"><div class="im-n">{n}</div><div class="im-c r"><b>{a}{u}</b><span>{x}</span></div><div class="im-c g"><b data-a="{a}" data-b="{b}" data-u="{u}">{b}{u}</b><span>{y}</span></div><div class="im-l" aria-hidden="true"><i></i></div></div>' for n,a,b,u,x,y in T['rows'])
         i=s.index('id="contact">');j=s.index('</section>',i)+10
-        s=s[:j]+f'\n\n    <section class="imp" id="month"><h2>{T["ih"]}</h2><div class="im-g"><div class="im-r im-h mono"><span></span><span class="r">{T["ib"]}</span><span class="g">{T["ia"]}</span></div>{R}</div><p class="im-e">{T["ie"]}</p><div class="im-a"><p>{T["ic"]}</p>{btn}</div></section>'+s[j:]
+        s=s[:j]+f'\n\n    <section class="imp" id="month"><div class="im-t" role="tablist"><button type="button" role="tab" id="imA" aria-selected="true" aria-controls="imP">{T["ih"]}</button><button type="button" role="tab" id="imB" aria-selected="false" aria-controls="imM" tabindex="-1">{T["mt"]}</button></div><div class="im-ps"><div class="im-p" id="imP" role="tabpanel" aria-labelledby="imA" aria-hidden="false"><div class="im-g"><div class="im-r im-h mono"><span></span><span class="r">{T["ib"]}</span><span class="g">{T["ia"]}</span></div>{R}</div><p class="im-e">{T["ie"]}</p></div><div class="im-p im-m" id="imM" role="tabpanel" aria-labelledby="imB" aria-hidden="true"><div class="im-g"><div class="im-r im-h mono"><span></span><span>{T["ms"]}</span><span class="r">{T["mm"]}</span></div>{M}</div><p class="im-e">{T["me"]}</p></div></div><div class="im-a"><p>{T["ic"]}</p>{btn}</div></section>'+s[j:]
         # 6. the menu of the last screen
         i=s.index('id="foot">')+10;j=s.index('</div>',i);a=re.findall(r'<a .*?</a>',s[i:j],re.S);assert len(a)==4,a
         s=s[:i]+f'<span class="fm"><button type="button" id="fmB" aria-expanded="false" aria-controls="fmL" aria-label="{T["menu"]}"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 1h22M0 8h22M0 15h22"/></svg></button><span class="fm-l" id="fmL" hidden>{"".join(a[1:])}</span></span>{a[0]}'+s[j:]
