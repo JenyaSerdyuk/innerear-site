@@ -102,7 +102,7 @@ async def recorder(b):
         T=lambda:pg.evaluate("(document.querySelector('.itime').textContent).split(':').reduce((a,x)=>a*60+ +x,0)")
         a=await T();ok(n+'clock starts at 4:19',a==259,a);await pg.wait_for_timeout(9000);z=await T();ok(n+'clock goes on',266<=z<=270,z)
         r=await pg.evaluate("()=>{const a=document.querySelector('.itime').getBoundingClientRect(),b=document.querySelector('#flowsvg .plate').getBoundingClientRect();return[(a.left-b.left)/b.width-.349,(a.top-b.top)/b.height-.038]}");ok(n+'clock sits on its place',max(map(abs,r))<.01,r)
-        if pg.w<=820:L=await pg.evaluate('__L');ok(n+'the dot enters different blocks',len(L)>=2 and all(x!=y for x,y in zip(L,L[1:])),L)
+        if await pg.evaluate('__ph()'):L=await pg.evaluate('__L');ok(n+'the dot enters different blocks',len(L)>=2 and all(x!=y for x,y in zip(L,L[1:])),L)
         await pg.evaluate('scrollTo(0,2500)');await pg.wait_for_timeout(600);a=await T();await pg.wait_for_timeout(1500);ok(n+'clock waits off screen',await T()==a);ok(n+'no errors (recorder)',not pg.errs,pg.errs);await pg.context.close()
 async def rest(b):
     # nothing runs while the page rests; reduced motion works
@@ -302,7 +302,7 @@ async def langs(b,l):
         await move(pg,1);await pg.wait_for_timeout(1700)
         T=await pg.evaluate("document.body.innerText");ok(n+'no draft words',not any(w in T for w in('Prototype','prototype','On the live site','undefined','NaN','[object')))
         ok(n+'placeholders hidden',await pg.evaluate("!document.getElementById('reviews').offsetHeight"));sl=await pg.evaluate("[...document.querySelectorAll('.soc a')].filter(e=>e.offsetHeight).map(e=>e.href)");ok(n+'our pages in the networks',sl[:2]==['https://x.com/whytfnotinc','https://www.reddit.com/user/whytfnotinc/'],sl)
-        if pg.w<=820:
+        if await pg.evaluate('__ph()'):
             cut=set()
             for _ in range(10):
                 await pg.evaluate('()=>{for(let k=0;k<5;k++)__hit(k)}');await pg.wait_for_timeout(60);cut|=set(await pg.evaluate("()=>[...document.querySelectorAll('#intro .fc-a')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width>e.getBoundingClientRect().width+.3}).map(e=>e.textContent)"))

@@ -222,3 +222,43 @@ for p in ['index.html']+[f'{l}/index.html' for l in SH]:
     s=one(s,'var parts=t.textContent.split(/(\\s+)/);','var parts=/[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(t.textContent)?t.textContent.match(/\\s+|(?:[A-Za-z0-9]+|[^\\s])[、。，！？：；）」』ーっゃゅょッャュョ]*/g):t.textContent.split(/(\\s+)/);')
     i=s.index('</main>');j=s.index('<script>',i);s=s[:j]+'<script>'+KEEP+'</script>'+s[j:];open(O+p,'w').write(s)
 print('iphone ok')
+
+# one standard form of the first scene: the phone form only on phones, the computer form in every other window
+PH='(max-width:480px),(max-width:640px) and (orientation:portrait),(max-width:820px) and (max-height:480px) and (orientation:landscape) and (pointer:coarse)'
+FORM=open('/home/claude/fix/form.js').read().replace('__PH__',PH)
+SCENE=re.compile(r'#intro|#flowsvg|\.flow\b|\.flowwrap|\.fcards?\b|\.fch|\.mlinks|\.fc-')
+def split_media(css):
+    A='@media (max-width:820px){';out='';i=0;moved=0
+    while 1:
+        j=css.find(A,i)
+        if j<0:return out+css[i:],moved
+        out+=css[i:j];k=j+len(A);d=1;e=k
+        while d:
+            d+={'{':1,'}':-1}.get(css[e],0);e+=1
+        body=css[k:e-1];keep='';sc=''
+        for m in re.finditer(r'((?:\s*/\*.*?\*/)*\s*)([^{}]+)\{([^{}]*)\}',body,re.S):
+            sel=[x.strip() for x in re.split(r',(?![^(]*\))',m[2])];a=[x for x in sel if SCENE.search(x)];b=[x for x in sel if not SCENE.search(x)]
+            if b:keep+=m[1]+','.join(b)+'{'+m[3]+'}'
+            if a:sc+=('' if b else m[1])+','.join(a)+'{'+m[3]+'}';moved+=1
+        if not sc:out+=css[j:e]
+        else:out+=(A+keep+'}' if keep else '')+'@media '+PH+'{'+sc+'}'
+        i=e
+for p in ['index.html']+[f'{l}/index.html' for l in SH]:
+    s=open(O+p).read()
+    n=0
+    def st(m):
+        global n;c,k=split_media(m[2]);n+=k;return m[1]+c+m[3]
+    s=re.sub(r'(<style[^>]*>)(.*?)(</style>)',st,s,flags=re.S);assert n>15,(p,n)
+    s=one(s,'@media (max-height:480px) and (orientation:landscape) and (max-width:820px){','@media (max-height:480px) and (orientation:landscape) and (max-width:480px),(max-height:480px) and (orientation:landscape) and (max-width:820px) and (pointer:coarse){')
+    s=one(s,'const f=()=>{const m=innerWidth<=820;sv.setAttribute("viewBox",','const f=()=>{const m=__ph();sv.setAttribute("viewBox",')
+    s=one(s,'join(";"):a.dataset.v))};\n  f();addEventListener("resize",f);','join(";"):a.dataset.v));__geo(sv)};\n  f();addEventListener("resize",f);if(window.ResizeObserver)new ResizeObserver(()=>__geo(sv)).observe(sv.closest(".flowwrap"));')
+    s=one(s,'(innerWidth>820||!document.querySelector("#intro .mlinks")','(!__ph()||!document.querySelector("#intro .mlinks")')
+    s=one(s,'const draw=()=>{if(innerWidth>820){svg.innerHTML=""','const draw=()=>{if(!__ph()){svg.innerHTML=""')
+    s=one(s,'var ph=innerWidth<=820,k=[m.a,','var ph=__ph(),G=window.__fg,k=[+ph,G?G.b:0,m.a,')
+    s=one(s,'X(ph?104:92)','X(ph?104:G.a)');s=one(s,'"--x1",X(205)','"--x1",X(ph?205:G.b)')
+    s=one(s,'H(Y[i][0])','H(ph?Y[i][0]:G.y(Y[i][0]))');s=one(s,'H(Y[i][1])','H(ph?Y[i][1]:G.y(Y[i][1]))')
+    s=one(s,'ph=S.main&&innerWidth<=820,k=[ph,innerWidth,','ph=S.main&&__ph(),k=[ph,innerWidth,innerHeight,sv.getAttribute("viewBox"),')
+    i=s.rindex('</style>',0,s.index('<main'));s=s[:i]+'/* scene-form: the picture never gets wider than its place */#intro .under.lite .flow{min-width:0}'+s[i:]
+    i=s.index('</main>');i=s.index('<script>',i);s=s[:i]+'<script>'+FORM+'</script>'+s[i:]
+    open(O+p,'w').write(s)
+print('scene form ok')
